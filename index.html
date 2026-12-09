@@ -167,7 +167,7 @@ const CLIPS = [
   {id: 'vaya_que_le_den_por_ese_culo', txt: 'Vaya que le den por ese culo', audio: 'media/vaya_que_le_den_por_ese_culo.mp3', boton: true, burbujas: 'media/sticker_culo.png'},
   {id: 'es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes', txt: 'Si yo fuera un poquito más valiente…', audio: 'media/es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes.mp3', boton: true},
   {id: 'risa_malvadita', txt: 'Risa malvadita', audio: 'media/risa_malvadita.mp3', boton: true},
-  {id: 'ahh_ya_me_la_va_a_cagar', txt: 'Ahh, ya me la va a cagar', audio: 'media/ahh_ya_me_la_va_a_cagar.mp3', boton: true},
+  {id: 'ahh_ya_me_la_va_a_cagar', txt: 'Ahh, ya me la va a cagar', audio: 'media/ahh_ya_me_la_va_a_cagar.mp3', boton: true, izquierda: 'media/cagar.mp4'},
   {id: 'pues_ya_deberias_estar_asustado_pedazo_e_maricon', txt: 'Ya deberías estar asustado', audio: 'media/pues_ya_deberias_estar_asustado_pedazo_e_maricon.mp3', boton: true},
   {id: 'me_suena_a_llanto_de_elmo', txt: 'Me suena a llanto de Elmo', audio: 'media/me_suena_a_llanto_de_elmo.mp3', boton: true},
   {id: 'ay_ay_ay_ay', txt: 'Ay ay ay ay', audio: 'media/ay_ay_ay_ay.mp3', boton: true, lados: 'media/elmo.mp4'},
@@ -269,15 +269,15 @@ function burbujas(src) {
   }
 }
 // Un clip a cada lado del tablero (en celular, montado sobre las esquinas)
-function ladosClip(src) {
-  const fx = $('fx'), r = cv.getBoundingClientRect(), vw = innerWidth, room = Math.min(r.left, vw - r.right) - 24;
+function ladosClip(src, soloIzq) {
+  const fx = $('fx'), r = cv.getBoundingClientRect(), vw = innerWidth, room = (soloIzq ? r.left : Math.min(r.left, vw - r.right)) - 24;
   const w = room > 150 ? Math.min(room - 10, 300) : r.width * .4;
   const sides = room > 150 ? [[r.left - w - 22, -8], [r.right + 22, 8]] : [[r.left - w * .08, -8], [r.right - w * .92, 8]];
-  sides.forEach(([x, rot], i) => {
+  (soloIzq ? sides.slice(0, 1) : sides).forEach(([x, rot], i) => {
     const v = document.createElement('video'); v.src = src; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.loop = true;
     v.style.width = w + 'px'; v.style.left = x + 'px'; v.style.top = (room > 150 ? r.top + r.height / 2 - w / 2 : r.top + (i ? r.height - w * 1.05 : w * .05)) + 'px';
     fx.append(v); v.play().catch(() => {});
-    const an = v.animate([{transform: `rotate(${rot}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${rot}deg) scale(1.06)`, opacity: 1, offset: .08}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .12}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .9}, {transform: `rotate(${rot}deg) scale(.6)`, opacity: 0}], {duration: 3800, easing: 'ease-out', fill: 'both'});
+    const an = v.animate([{transform: `rotate(${rot}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${rot}deg) scale(1.06)`, opacity: 1, offset: .08}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .12}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .9}, {transform: `rotate(${rot}deg) scale(.6)`, opacity: 0}], {duration: soloIzq ? 5600 : 3800, easing: 'ease-out', fill: 'both'});
     an.onfinish = () => v.remove();
   });
 }
@@ -308,6 +308,7 @@ function fire(id, send = true) {
   playClip(c);
   if (c.burbujas) burbujas(c.burbujas);
   if (c.lados) ladosClip(c.lados);
+  if (c.izquierda) ladosClip(c.izquierda, true);
   if (send) emit({k: 'clip', id});
 }
 $('clips').innerHTML = CLIPS.filter(c => c.boton).map(c => `<button data-id="${c.id}">${c.txt}</button>`).join('');
@@ -704,7 +705,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796798973';
+const VERSION = '1796799085';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

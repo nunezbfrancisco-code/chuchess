@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuchess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: recocha de amigos, ruidosa y cálida; nada de solemnidad de torneo.
+   IDEA: la mesa de billar de barrio donde se juega: paño verde, tablero de madera, tiza amarilla.
+   PICTURE: el tablero mismo, grande, con piezas que se tambalean.
+   COLOUR and TYPE: paño #0f3d2e, madera, tiza #ffd23f; Rubik 800 para títulos.
+   LAYOUT: tablero a la izquierda, panel de reglas y botonera a la derecha; apila bajo 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#145240,#0b2a20);--panel:light-dark(#0f3d2e,#08201a);--ink:#f4efe3;--mute:light-dark(#b9d3c6,#8fb3a3);--chalk:#ffd23f;--hot:#ff5a36;--line:rgba(255,255,255,.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:18px max(3vw,14px) 6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:800;color:var(--chalk);letter-spacing:-.5px}
+header p{margin:0;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;padding:10px max(3vw,14px) 28px;max-width:1240px;margin:0 auto;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.boardwrap{position:relative;width:min(100%,82vh);aspect-ratio:1;margin:0 auto;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 10px #5a3517,0 0 0 12px #2e1a0a}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:6px;cursor:grab}
+.status{margin:22px auto 0;width:min(100%,82vh);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#msg{flex:1;font-weight:600;font-size:17px}
+.side{background:var(--panel);border-radius:16px;padding:18px;display:grid;gap:18px;border:1px solid var(--line)}
+.side h2{font-size:19px;margin:0 0 8px;font-weight:800;color:var(--chalk)}
+.rule{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.rule:first-of-type{border-top:0}
+.rule small{grid-column:2;color:var(--mute);font-size:13.5px;line-height:1.35}
+.rule label{font-weight:600;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--chalk);margin:2px 0 0;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--chalk)}
+button,select,input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:8px 14px}
+button{cursor:pointer;font-weight:600}
+button:hover{background:rgba(255,255,255,.16)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
+.clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.clips button{text-align:left;line-height:1.2;padding:10px 12px;background:#ffd23f1f;border-color:#ffd23f55}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+#net{font-size:14px;color:var(--mute)}
+#moves{font-size:14px;color:var(--mute);max-height:120px;overflow:auto;margin:0}
+.note{font-size:13px;color:var(--mute);margin:0}
+/* popup del amigo */
+#pop{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
+#pop .card{display:none;flex-direction:column;align-items:center;gap:10px;transform-origin:50% 90%}
+#pop.on .card{display:flex;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
+#pop img,#pop .ph{width:min(46%,220px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:6px solid var(--chalk);box-shadow:0 12px 30px rgba(0,0,0,.5);background:#2b6f57}
+#pop .ph{width:clamp(120px,30vmin,220px)}
+#pop .bub{background:#fff;color:#151515;font-weight:800;font-size:clamp(20px,3.4vw,32px);line-height:1.1;padding:12px 20px;border-radius:18px;max-width:90%;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+@keyframes boing{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#pop.on .card{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>Chuchess</h1><p>Ajedrez con las reglas de molestar de la gallada.</p></header>
+<main>
+  <section>
+    <div class="boardwrap" id="bw">
+      <canvas id="cv" aria-label="Tablero de ajedrez"></canvas>
+      <div id="pop" aria-live="polite"><div class="card"><div id="face"></div><div class="bub" id="bub"></div></div></div>
+    </div>
+    <div class="status">
+      <span id="msg">Cargando…</span>
+      <button id="undo">Deshacer</button>
+      <button id="flip">Girar</button>
+      <button id="reset">Nueva partida</button>
+    </div>
+  </section>
+  <aside class="side">
+    <div>
+      <h2>Reglas de recocha</h2>
+      <div class="rule"><input type="checkbox" id="r-fis"><label for="r-fis">Pacho Marrullas</label><small>Las piezas se arrastran por el tablero. Si chocas otra, tambalea, y si se cae, sale Pacho.</small></div>
+      <div class="rule" id="sensrow"><span></span><label for="r-sens">Sensibilidad <span id="sensv"></span></label><small><input type="range" id="r-sens" min="1" max="10" step="1"></small></div>
+      <div class="rule"><input type="checkbox" id="r-toca"><label for="r-toca">Si la toca, la juega</label><small>Pieza tocada, pieza que se mueve (si tiene jugadas legales).</small></div>
+      <div class="rule"><input type="checkbox" id="r-mate"><label for="r-mate">Mate encontrado no vale</label><small>Si el mate llega a 3 jugadas o menos de un error claro del rival (según Stockfish), se devuelve y toca jugar otra cosa. <span id="sfst"></span></small></div>
+      <div class="rule"><input type="checkbox" id="r-mar"><label for="r-mar">“Parece bien…”</label><small>Suena solo cuando alguien amenaza un mate en 1 obvio que el otro puede esquivar.</small></div>
+    </div>
+    <div>
+      <h2>Botonera</h2>
+      <div class="clips" id="clips"></div>
+      <p class="note" style="margin-top:8px">En línea, le suena también al otro.</p>
+    </div>
+    <div>
+      <h2>Jugar en línea</h2>
+      <div class="row" id="netnew">
+        <select id="color" aria-label="Tu color"><option value="w">Juego con blancas</option><option value="b">Juego con negras</option></select>
+        <button class="primary" id="create">Crear partida</button>
+      </div>
+      <div id="netlink" hidden>
+        <input type="text" id="link" readonly aria-label="Enlace para tu amigo" style="width:100%">
+        <div class="row" style="margin-top:8px"><button class="primary" id="share">Enviar enlace</button><button id="copy">Copiar</button></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="leave" hidden>Salir de la partida</button></div>
+      <p id="net" style="margin-top:8px">Sin conectar: se juega en este dispositivo, los dos por turnos.</p>
+    </div>
+    <div><h2>Jugadas</h2><p id="moves">—</p></div>
+  </aside>
+</main>
+<script src="lib/chess.js"></script>
+<script src="lib/supabase.js"></script>
+<script>
+{
+// ====== CONFIGURACIÓN: aquí van las fotos y audios reales ======
+// img / audio: ruta de un archivo del artefacto (p. ej. 'media/pacho.jpg', 'media/marrullas.mp3').
+// Mientras estén vacíos, el texto se lee con voz sintética y se muestra un avatar de relleno.
+const AMIGOS = {
+  pacho: {nombre: 'Pacho', img: '', color: '#e4572e'},
+};
+const CLIPS = [
+  {id: 'marrullas', txt: '¡Pacho Marrullas!', amigo: 'pacho', audio: '', boton: true},
+  {id: 'lajuega', txt: 'Si la piensa, la juega', amigo: 'pacho', audio: '', boton: true},
+  {id: 'mateno', txt: 'Mate encontrado no vale', amigo: 'pacho', audio: '', boton: true},
+  {id: 'marica', txt: 'Parece bien marica', amigo: 'pacho', audio: '', boton: true},
+  {id: 'audio5', txt: 'Audio 5 (pendiente)', amigo: 'pacho', audio: '', boton: true},
+  {id: 'audio6', txt: 'Audio 6 (pendiente)', amigo: 'pacho', audio: '', boton: true},
+];
+// ================================================================
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const GLYPH = {k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'};
+const CFG_KEY = 'chuchess.cfg';
+let cfg = {fis: true, sens: 5, toca: true, mate: true, mar: true};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
+
+let game = new Chess();
+let hist = [];          // {from,to,promotion,san,fen(antes)}
+let forb = {};          // fenKey -> ['e2e4', ...] jugadas prohibidas (mates que no valen)
+let flip = false, pieces = [], drag = null, sel = null, touched = null, touchWarned = false;
+let busy = false, fellThisTurn = false, over = false;
+let net = null, myColor = null, seq = 0;
+
+const fenKey = f => f.split(' ').slice(0, 4).join(' ');
+const sqXY = sq => { const f = sq.charCodeAt(0) - 97, r = +sq[1]; return flip ? [7 - f + .5, r - 1 + .5] : [f + .5, 8 - r + .5]; };
+const xySq = (x, y) => { let c = Math.floor(x), r = Math.floor(y); if (c < 0 || c > 7 || r < 0 || r > 7) return null; return flip ? String.fromCharCode(97 + 7 - c) + (r + 1) : String.fromCharCode(97 + c) + (8 - r); };
+
+function boardWithSquares() { const b = game.board(); b.forEach((row, r) => row.forEach((p, c) => { if (p) p.square = String.fromCharCode(97 + c) + (8 - r); })); return b; }
+function rebuildPieces() { const b = boardWithSquares(); pieces = []; for (const row of b) for (const p of row) if (p) { const [x, y] = sqXY(p.square); pieces.push({sq: p.square, type: p.type, color: p.color, x, y, tx: 0, ty: 0, vx: 0, vy: 0, fallen: false, fall: 0, fdx: 0, fdy: 0}); } }
+
+// ---------- sonido ----------
+let actx = null;
+function beep(f = 220, d = .25) { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 2, actx.currentTime); o.frequency.exponentialRampToValueAtTime(f, actx.currentTime + d); g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {} }
+function knock() { beep(140, .08); }
+function playClip(c) {
+  if (c.audio) { const a = new Audio(c.audio); a.play().catch(() => beep()); return; }
+  try {
+    const u = new SpeechSynthesisUtterance(c.txt.replace(/\(.*\)/, ''));
+    u.lang = 'es-CO'; u.rate = 1.05; u.pitch = .9;
+    const v = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) { beep(); }
+}
+let popT = 0;
+function showFriend(c) {
+  const a = AMIGOS[c.amigo] || {nombre: '?', color: '#888'};
+  const face = $('face'); face.textContent = '';
+  if (a.img) { const im = new Image(); im.src = a.img; im.alt = a.nombre; face.append(im); }
+  else face.innerHTML = `<svg class="ph" viewBox="0 0 100 100" role="img" aria-label="${a.nombre}"><circle cx="50" cy="50" r="50" fill="${a.color}"/><circle cx="50" cy="40" r="18" fill="#ffe0bd"/><path d="M20 92c4-20 18-28 30-28s26 8 30 28" fill="#ffe0bd"/><circle cx="43" cy="38" r="2.5" fill="#222"/><circle cx="57" cy="38" r="2.5" fill="#222"/><path d="M42 47q8 6 16 0" stroke="#222" stroke-width="2.5" fill="none"/><text x="50" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Rubik,sans-serif">${a.nombre}</text></svg>`;
+  $('bub').textContent = c.txt;
+  const pop = $('pop'); pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
+  clearTimeout(popT); popT = setTimeout(() => pop.classList.remove('on'), 2600);
+}
+function fire(id, send = true) {
+  const c = CLIPS.find(c => c.id === id); if (!c) return;
+  showFriend(c); playClip(c);
+  if (send) emit({k: 'clip', id});
+}
+$('clips').innerHTML = CLIPS.filter(c => c.boton).map(c => `<button data-id="${c.id}">${c.txt}</button>`).join('');
+$('clips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) fire(b.dataset.id); });
+
+// ---------- Stockfish ----------
+const SF = {w: null, ok: false, cb: null, last: null};
+function sfInit() {
+  try {
+    SF.w = new Worker('lib/stockfish.js');
+    SF.w.onmessage = e => {
+      const l = String(e.data);
+      if (l === 'uciok') { SF.ok = true; sfStatus(); }
+      const m = l.match(/score (cp|mate) (-?\d+)/); if (m && / depth /.test(l)) SF.last = m[1] === 'cp' ? {cp: +m[2], mate: null} : {cp: 0, mate: +m[2]};
+      if (l.startsWith('bestmove') && SF.cb) { const cb = SF.cb; SF.cb = null; cb(SF.last); }
+    };
+    SF.w.onerror = () => { SF.ok = false; sfStatus(); };
+    SF.w.postMessage('uci');
+  } catch (e) { sfStatus(); }
+}
+function sfStatus() { $('sfst').textContent = SF.ok ? 'Stockfish listo.' : 'Cargando Stockfish…'; }
+// score desde el punto de vista del bando que mueve en fen
+function sfEval(fen) {
+  return new Promise(res => {
+    if (!SF.ok) return res(null);
+    const t = setTimeout(() => { SF.cb = null; SF.w.postMessage('stop'); res(SF.last); }, 6000);
+    SF.last = null; SF.cb = s => { clearTimeout(t); res(s); };
+    SF.w.postMessage('position fen ' + fen); SF.w.postMessage('go depth 11');
+  });
+}
+// ¿El mate fue "encontrado"? Mira las últimas 3 jugadas del que recibió el mate.
+async function mateEncontrado() {
+  const loser = game.turn();
+  const idx = []; for (let i = hist.length - 1; i >= 0 && idx.length < 3; i--) if (hist[i].color === loser) idx.push(i);
+  for (const i of idx) {
+    const s = await sfEval(hist[i].fen); // punto de vista del perdedor, antes de su jugada
+    if (!s) return false;
+    const bien = s.mate != null ? s.mate > 0 : s.cp > -300;
+    if (bien) return true; // estaba vivo y su jugada dejó un mate en <=3: error claro, mate encontrado
+  }
+  return false; // ya venía perdido desde antes: mate planeado
+}
+
+// ---------- amenaza de mate esquivable ----------
+function amenazaEsquivable() {
+  if (game.in_check() || game.game_over()) return false;
+  const parts = game.fen().split(' '); parts[1] = parts[1] === 'w' ? 'b' : 'w'; parts[3] = '-';
+  const g = new Chess(); if (!g.load(parts.join(' '))) return false;
+  if (!g.moves().some(m => m.endsWith('#'))) return false;
+  const h = new Chess(game.fen());
+  for (const m of h.moves()) { h.move(m); const mates = h.moves().some(x => x.endsWith('#')); h.undo(); if (!mates) return true; }
+  return false;
+}
+
+// ---------- jugar ----------
+function legalFrom(sq) { return game.moves({square: sq, verbose: true}); }
+function isMine(color) { return !over && !busy && (!net || color === myColor) && color === game.turn(); }
+async function tryMove(from, to) {
+  const fen = game.fen();
+  const m = legalFrom(from).find(m => m.to === to);
+  if (!m) return false;
+  if ((forb[fenKey(fen)] || []).includes(from + to)) { say('Ese mate no vale. Juegue otra.'); fire('mateno'); return false; }
+  game.move({from, to, promotion: 'q'});
+  hist.push({from, to, promotion: 'q', san: m.san, color: m.color, fen});
+  touched = null; touchWarned = false; sel = null; knock();
+  if (game.in_checkmate() && cfg.mate) {
+    busy = true; rebuildPieces(); render(); say('Mate… revisando si fue encontrado');
+    const enc = await mateEncontrado(); busy = false;
+    if (enc) {
+      game.undo(); hist.pop();
+      (forb[fenKey(fen)] = forb[fenKey(fen)] || []).push(from + to);
+      fire('mateno'); afterChange(); say('Mate encontrado: no vale. ' + (game.turn() === 'w' ? 'Blancas' : 'Negras') + ' juegan otra.');
+      return true;
+    }
+  }
+  afterChange();
+  if (cfg.mar && amenazaEsquivable()) { const n = hist.length; setTimeout(() => { if (hist.length === n) fire('marica'); }, 400); }
+  return true;
+}
+function afterChange(send = true) {
+  rebuildPieces(); updateStatus(); renderMoves(); if (send) sendState();
+}
+function updateStatus() {
+  const side = game.turn() === 'w' ? 'Blancas' : 'Negras';
+  over = game.game_over();
+  if (game.in_checkmate()) say(`Jaque mate. Ganan ${side === 'Blancas' ? 'Negras' : 'Blancas'}.`);
+  else if (game.in_draw() || game.in_stalemate()) say('Tablas.');
+  else say(`Juegan ${side}${game.in_check() ? ' (jaque)' : ''}${net ? (game.turn() === myColor ? ' · tu turno' : ' · espera') : ''}.`);
+}
+function say(t) { $('msg').textContent = t; }
+function renderMoves() {
+  const out = []; hist.forEach((h, i) => out.push((i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + h.san));
+  $('moves').textContent = out.join(' ') || '—';
+}
+
+// ---------- física ----------
+const K = 60, C = 4.5, FALL = .6, R = .62;
+let lastT = 0;
+function step(dt) {
+  let cayo = null;
+  for (const p of pieces) {
+    if (p === drag?.p) continue;
+    if (p.fallen) { p.fall = Math.min(1, p.fall + dt * 5); continue; }
+    if (drag && cfg.fis) {
+      const dx = p.x - drag.p.x, dy = p.y - drag.p.y, d = Math.hypot(dx, dy);
+      if (d < R && d > 1e-4) {
+        const ov = (R - d) / R, sf = cfg.sens / 5, a = sf * 45 * ov * (.3 + drag.speed);
+        p.vx += dx / d * a * dt; p.vy += dy / d * a * dt;
+        if (!p.hit) { knock(); p.hit = true; const k = sf * Math.min(drag.speed, 25) * .35 * (.4 + ov); p.vx += dx / d * k; p.vy += dy / d * k; }
+      } else p.hit = false;
+    }
+    p.vx += (-K * p.tx - C * p.vx) * dt; p.vy += (-K * p.ty - C * p.vy) * dt;
+    p.tx += p.vx * dt; p.ty += p.vy * dt;
+    const t = Math.hypot(p.tx, p.ty);
+    if (t > FALL) { p.fallen = true; p.fdx = p.tx / t; p.fdy = p.ty / t; cayo = p; }
+  }
+  if (cayo) { // efecto dominó
+    beep(90, .3);
+    for (const q of pieces) if (!q.fallen && q !== drag?.p) {
+      const dx = q.x - cayo.x, dy = q.y - cayo.y, along = dx * cayo.fdx + dy * cayo.fdy, side = Math.abs(dx * cayo.fdy - dy * cayo.fdx);
+      if (along > 0 && along < 1.15 && side < .45) { q.vx += cayo.fdx * 9 * cfg.sens / 5; q.vy += cayo.fdy * 9 * cfg.sens / 5; }
+    }
+    if (!fellThisTurn) { fellThisTurn = true; if (!drag) marrullas(); }
+  }
+}
+function marrullas() {
+  fire('marrullas'); busy = true;
+  setTimeout(() => { busy = false; fellThisTurn = false; rebuildPieces(); }, 1800);
+}
+
+// ---------- dibujo ----------
+let S = 60;
+function resize() { const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr; S = cv.width / 8; }
+const ro = new ResizeObserver(resize); ro.observe(cv);
+function render() {
+  const W = cv.width; ctx.clearRect(0, 0, W, W);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    ctx.fillStyle = (r + c) % 2 ? '#b07443' : '#ecd2a2'; ctx.fillRect(c * S, r * S, S, S);
+  }
+  const last = hist[hist.length - 1];
+  if (last) for (const sq of [last.from, last.to]) { const [x, y] = sqXY(sq); ctx.fillStyle = 'rgba(255,210,63,.45)'; ctx.fillRect((x - .5) * S, (y - .5) * S, S, S); }
+  if (touched && cfg.toca) { const [x, y] = sqXY(touched); ctx.strokeStyle = '#ff5a36'; ctx.lineWidth = S * .06; ctx.strokeRect((x - .5) * S + 3, (y - .5) * S + 3, S - 6, S - 6); }
+  const src = drag?.p.sq || sel;
+  if (src) for (const m of legalFrom(src)) { const [x, y] = sqXY(m.to); ctx.fillStyle = 'rgba(15,61,46,.45)'; ctx.beginPath(); ctx.arc(x * S, y * S, S * (m.captured ? .42 : .14), 0, 7); m.captured ? (ctx.lineWidth = S * .07, ctx.strokeStyle = ctx.fillStyle, ctx.stroke()) : ctx.fill(); }
+  ctx.font = `600 ${S * .16}px Rubik,sans-serif`;
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 ? '#ecd2a2' : '#b07443';
+    ctx.fillText(flip ? String.fromCharCode(104 - i) : String.fromCharCode(97 + i), i * S + S * .82, W - S * .06);
+    ctx.fillText(flip ? i + 1 : 8 - i, S * .05, i * S + S * .2);
+  }
+  const order = pieces.slice().sort((a, b) => (a === drag?.p) - (b === drag?.p) || a.y - b.y);
+  for (const p of order) drawPiece(p);
+}
+function drawPiece(p) {
+  const lift = p === drag?.p ? .12 : 0;
+  const bx = p.x * S, by = (p.y + .34) * S;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(bx + lift * S * .5, by - S * .02, S * .3, S * .09, 0, 0, 7); ctx.fill();
+  ctx.translate(bx, by - lift * S);
+  let ang = p.tx * 1.1, sy = 1 - Math.min(.5, Math.abs(p.ty) * .7);
+  if (p.fallen) { const f = p.fall; ang = (p.fdx >= 0 ? 1 : -1) * (Math.abs(p.fdx) > .3 ? f * 1.45 : 0); sy = 1 - f * (Math.abs(p.fdx) > .3 ? .2 : .55); }
+  ctx.rotate(ang); ctx.scale(1, sy);
+  ctx.font = `${S * .82}px "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const g = GLYPH[p.type] + '︎';
+  ctx.lineJoin = 'round'; ctx.lineWidth = S * .06;
+  ctx.strokeStyle = p.color === 'w' ? '#2a1a0c' : '#f1e2c4'; ctx.strokeText(g, 0, -S * .02);
+  ctx.fillStyle = p.color === 'w' ? '#fffaf0' : '#1c1a18'; ctx.fillText(g, 0, -S * .02);
+  ctx.restore();
+}
+function loop(t) { const dt = Math.min(.033, (t - lastT) / 1000 || .016); lastT = t; step(dt); render(); requestAnimationFrame(loop); }
+
+// ---------- puntero ----------
+function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 8, (e.clientY - r.top) / r.height * 8]; }
+cv.addEventListener('pointerdown', e => {
+  if (busy) return;
+  const [x, y] = pos(e), sq = xySq(x, y); if (!sq) return;
+  const p = pieces.find(p => p.sq === sq && !p.fallen);
+  if (sel && sel !== sq && !(p && p.color === game.turn())) { const from = sel; sel = null; tryMove(from, sq); return; }
+  if (!p || !isMine(p.color)) return;
+  if (cfg.toca && touched && touched !== sq && legalFrom(touched).length) { say('Ya tocó otra pieza: la tiene que jugar.'); fire('lajuega'); p.vx += 3; return; }
+  if (cfg.toca && legalFrom(sq).length) touched = sq;
+  drag = {p, sx: x, sy: y, px: x, py: y, t: performance.now(), speed: 0, moved: false};
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const [x, y] = pos(e), now = performance.now(), dt = Math.max(1, now - drag.t) / 1000;
+  const sp = Math.hypot(x - drag.px, y - drag.py) / dt; drag.speed = drag.speed * .6 + sp * .4;
+  drag.px = x; drag.py = y; drag.t = now; drag.p.x = x; drag.p.y = y;
+  if (Math.hypot(x - drag.sx, y - drag.sy) > .2) drag.moved = true;
+});
+async function endDrag(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  const [x, y] = pos(e), to = xySq(x, y);
+  if (!d.moved) { sel = sel === d.p.sq ? null : d.p.sq; [d.p.x, d.p.y] = sqXY(d.p.sq); return; }
+  sel = null;
+  const ok = to && to !== d.p.sq && await tryMove(d.p.sq, to);
+  if (!ok) {
+    [d.p.x, d.p.y] = sqXY(d.p.sq);
+    if (cfg.toca && touched && !touchWarned && legalFrom(touched).length) { touchWarned = true; say('La tocó: la juega.'); fire('lajuega'); }
+  }
+  if (fellThisTurn) marrullas();
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+// ---------- controles ----------
+function syncCfgUI() { $('r-fis').checked = cfg.fis; $('r-sens').value = cfg.sens; $('sensv').textContent = cfg.sens; $('r-toca').checked = cfg.toca; $('r-mate').checked = cfg.mate; $('r-mar').checked = cfg.mar; $('sensrow').style.opacity = cfg.fis ? 1 : .45; }
+function setCfg(send = true) {
+  cfg = {fis: $('r-fis').checked, sens: +$('r-sens').value, toca: $('r-toca').checked, mate: $('r-mate').checked, mar: $('r-mar').checked};
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  syncCfgUI(); if (send) emit({k: 'cfg', cfg});
+}
+['r-fis', 'r-sens', 'r-toca', 'r-mate', 'r-mar'].forEach(id => $(id).addEventListener('input', () => setCfg()));
+$('flip').onclick = () => { flip = !flip; rebuildPieces(); };
+$('reset').onclick = () => { game = new Chess(); hist = []; forb = {}; touched = null; over = false; afterChange(); };
+$('undo').onclick = () => { if (net || busy || !hist.length) return; game.undo(); hist.pop(); touched = null; afterChange(); };
+
+// ---------- en línea (Supabase Realtime) ----------
+const SUPA_URL = 'https://lpknznfoclnyqcsbjdba.supabase.co';
+const SUPA_KEY = 'sb_publishable_ZqSyiyaehPPTX55w_uVVzQ_j3oBv1Jo';
+let sb = null;
+function emit(data) { if (net) net.ch.send({type: 'broadcast', event: 'msg', payload: data}).catch(() => {}); }
+function sendState() { emit({k: 'state', seq: ++seq, moves: hist.map(h => h.from + h.to + (h.promotion || '')), forb, cfg}); }
+function applyState(d) {
+  const g = new Chess(), h = [];
+  for (const mv of (d.moves || []).slice(0, 600)) {
+    const s = String(mv), fen = g.fen(), m = g.move({from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] || 'q'});
+    if (!m) break; h.push({from: m.from, to: m.to, promotion: 'q', san: m.san, color: m.color, fen});
+  }
+  game = g; hist = h; forb = (d.forb && typeof d.forb === 'object') ? d.forb : {};
+  if (d.cfg) applyCfg(d.cfg);
+  touched = null; afterChange(false);
+}
+function applyCfg(c) { for (const k of ['fis', 'toca', 'mate', 'mar']) if (k in c) cfg[k] = !!c[k]; if (c.sens >= 1 && c.sens <= 10) cfg.sens = Math.round(c.sens); syncCfgUI(); }
+function onMsg(d) {
+  d = d || {};
+  if (d.k === 'state') applyState(d);
+  else if (d.k === 'clip') fire(String(d.id), false);
+  else if (d.k === 'cfg' && d.cfg) applyCfg(d.cfg);
+  else if (d.k === 'hello' && hist.length) sendState();
+}
+function netText(t) { $('net').textContent = t; }
+function linkFor(code, color) { return location.origin + location.pathname + '#p-' + code + '-' + (color === 'w' ? 'b' : 'w'); }
+function connect(code, color) {
+  if (!window.supabase || SUPA_URL.startsWith('PON_')) { netText('Falta configurar el servidor en línea.'); return; }
+  sb = sb || window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  myColor = color; flip = color === 'b';
+  const ch = sb.channel('chuchess-' + code, {config: {broadcast: {self: false}, presence: {key: color + '-' + Math.random().toString(36).slice(2, 7)}}});
+  net = {ch, code};
+  ch.on('broadcast', {event: 'msg'}, ({payload}) => onMsg(payload));
+  ch.on('presence', {event: 'sync'}, () => {
+    const n = Object.keys(ch.presenceState()).length;
+    netText(n > 1 ? `Conectados los dos. Juegas con ${color === 'w' ? 'blancas' : 'negras'}.` : 'Esperando a que tu amigo abra el enlace…');
+  });
+  ch.on('presence', {event: 'join'}, () => { if (hist.length) sendState(); else emit({k: 'cfg', cfg}); });
+  ch.subscribe(st => {
+    if (st === 'SUBSCRIBED') { ch.track({color}); emit({k: 'hello'}); }
+    else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') netText('Se cayó la conexión. Reintentando…');
+  });
+  $('link').value = linkFor(code, color);
+  $('netnew').hidden = true; $('netlink').hidden = false; $('leave').hidden = false;
+  rebuildPieces(); updateStatus();
+}
+$('create').onclick = () => {
+  const code = Math.random().toString(36).slice(2, 8);
+  $('reset').click(); connect(code, $('color').value);
+  try { history.replaceState(null, '', '#p-' + code + '-' + myColor); } catch (e) {}
+};
+$('copy').onclick = () => { navigator.clipboard?.writeText($('link').value).then(() => netText('Enlace copiado. Pásaselo a tu amigo.'), () => $('link').select()); };
+$('share').onclick = () => {
+  const url = $('link').value;
+  if (navigator.share) navigator.share({title: 'Chuchess', text: 'Juguemos ajedrez de recocha', url}).catch(() => {});
+  else $('copy').click();
+};
+$('leave').onclick = () => {
+  if (!net) return; try { sb.removeChannel(net.ch); } catch (e) {}
+  net = null; myColor = null; $('netnew').hidden = false; $('netlink').hidden = true; $('leave').hidden = true;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  netText('Sin conectar: se juega en este dispositivo.'); updateStatus();
+};
+{ const m = location.hash.match(/^#p-([a-z0-9]{4,12})-([wb])$/); if (m) setTimeout(() => connect(m[1], m[2]), 0); }
+
+syncCfgUI(); sfStatus(); sfInit(); resize(); rebuildPieces(); updateStatus(); requestAnimationFrame(loop);
+window.__chuchess = {get game() { return game; }, tryMove, amenazaEsquivable, mateEncontrado, get SF() { return SF; }, get pieces() { return pieces; }};
+}
+</script>
+</body>
+</html>

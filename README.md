@@ -1,4 +1,4 @@
-# Chuchess
+# Chuchy' Chezz
 
 Ajedrez de recocha para jugar con amigos, con reglas de molestar activables:
 

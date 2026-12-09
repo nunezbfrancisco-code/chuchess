@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chuchess</title>
+<title>Chuchy' Chezz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -81,7 +81,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 </style>
 </head>
 <body>
-<header><h1>Chuchess</h1><p>Ajedrez con las reglas de molestar de la gallada.</p></header>
+<header><h1>Chuchy' Chezz</h1><p>Ajedrez con las reglas de molestar de la gallada.</p></header>
 <main>
   <section class="col">
     <div class="clk" id="clkT"><b></b><span></span></div>
@@ -733,7 +733,7 @@ $('create').onclick = () => {
   try { history.replaceState(null, '', '#p-' + code + '-' + myColor); } catch (e) {}
 };
 $('copy').onclick = () => { navigator.clipboard?.writeText($('link').value).then(() => netText('Enlace copiado. Pásaselo a tu amigo.'), () => $('link').select()); };
-$('share').onclick = () => { const url = $('link').value; if (navigator.share) navigator.share({title: 'Chuchess', text: 'Juguemos ajedrez de recocha', url}).catch(() => {}); else $('copy').click(); };
+$('share').onclick = () => { const url = $('link').value; if (navigator.share) navigator.share({title: "Chuchy' Chezz", text: 'Juguemos ajedrez de recocha', url}).catch(() => {}); else $('copy').click(); };
 $('leave').onclick = () => {
   if (!net) return; try { sb.removeChannel(net.ch); } catch (e) {}
   net = null; myColor = null; $('netnew').hidden = false; $('netlink').hidden = true; $('leave').hidden = true;
@@ -742,7 +742,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796800278';
+const VERSION = '1796852041';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

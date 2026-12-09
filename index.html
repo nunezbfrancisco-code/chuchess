@@ -243,13 +243,16 @@ function burbujas(src) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fx = $('fx'), r = cv.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
   const zonas = [[0, r.left], [r.right, vw]].map(([a, b]) => b - a < 90 ? [Math.max(0, a - 60), Math.min(vw, b + 60)] : [a, b]);
-  for (let i = 0; i < 14; i++) {
-    const [a, b] = zonas[i % 2], size = 56 + Math.random() * 130;
-    const x = a + Math.random() * Math.max(10, b - a - size * .6) - size * .2;
+  // Por lado: N stickers con la misma velocidad y salidas escalonadas, así en mitad del efecto cubren el tablero de abajo a arriba.
+  const N = 7, D = 4200, gap = D / N, maxS = Math.min(190, r.height / N * 1.7);
+  for (let i = 0; i < N * 2; i++) {
+    const k = i >> 1, [a, b] = zonas[i % 2], size = maxS * (.55 + Math.random() * .45);
+    const lanes = 3, lane = (k * 2 + (i % 2)) % lanes, w = Math.max(10, b - a - size * .7);
+    const x = a + w * (lane + .2 + Math.random() * .6) / lanes - size * .15;
     const y0 = r.bottom - size / 2, y1 = r.top - size / 2;   // centro del sticker: del borde inferior al superior
     const im = new Image(); im.src = src; im.alt = ''; im.style.width = size + 'px';
     fx.append(im);
-    const dur = 3000 + Math.random() * 1800, delay = Math.random() * 1400, sway = (Math.random() - .5) * 70, rot = (Math.random() - .5) * 24;
+    const dur = D, delay = k * gap + Math.random() * gap * .3 + (i % 2) * gap * .5, sway = (Math.random() - .5) * 70, rot = (Math.random() - .5) * 24;
     const at = f => `translate(${x + Math.sin(f * 6.28) * sway}px,${y0 + (y1 - y0) * f}px)`;
     const an = im.animate([
       {transform: `${at(0)} scale(.4) rotate(${rot}deg)`, opacity: 0},
@@ -686,7 +689,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796798643';
+const VERSION = '1796798890';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

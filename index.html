@@ -72,6 +72,11 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 #hand .sh{font-size:clamp(90px,22vmin,170px);line-height:1;animation:shake .5s ease-in-out 0s 5 alternate,boing .5s cubic-bezier(.2,1.6,.4,1)}
 #hand .bub{background:rgba(255,255,255,.94);color:#151515;font-weight:800;font-size:clamp(20px,3.4vw,30px);padding:10px 18px;border-radius:16px}
 @keyframes shake{from{transform:translateY(-8px) rotate(-6deg)}to{transform:translateY(8px) rotate(6deg)}}
+#verif{position:absolute;inset:0;z-index:8;display:none;place-items:center;background:rgba(0,0,0,.35);pointer-events:none}
+#verif.on{display:grid}
+#verif .box{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.95);color:#151515;font-weight:800;font-size:clamp(17px,2.6vw,24px);padding:14px 20px;border-radius:16px;max-width:90%;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+#verif .spin{flex:none;width:26px;height:26px;border-radius:50%;border:4px solid #ddd;border-top-color:#145240;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #pop.mid .card{justify-content:center;padding-bottom:0}
 #sideclip{position:absolute;z-index:6;pointer-events:none;transform:rotate(-8deg);transform-origin:50% 50%;display:none}
 #sideclip.on{display:block;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
@@ -93,6 +98,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
     <div class="boardwrap">
       <canvas id="cv" aria-label="Tablero de ajedrez"></canvas>
       <div id="sideclip" aria-hidden="true"></div>
+      <div id="verif" role="status"><div class="box"><span class="spin"></span>Verificando si el mate fue encontrado…</div></div>
       <div id="hand" aria-live="polite"><div class="sh">🤝</div><div class="bub">¡Bien jugado, amigo!</div></div>
       <div id="pop" aria-live="polite"><div class="card"><div id="face"></div><div class="bub" id="bub"></div></div></div>
     </div>
@@ -447,8 +453,8 @@ function doMove(from, to) {
 async function finalizeMove() {
   const mover = hist[hist.length - 1].c;
   if (game.in_checkmate() && cfg.mate) {
-    busy = true; rebuildPieces(); say('Mate… revisando si fue encontrado');
-    const enc = await mateEncontrado(); busy = false;
+    busy = true; rebuildPieces(); say('Mate… revisando si fue encontrado'); verif(true);
+    const enc = await mateEncontrado(); busy = false; verif(false);
     if (enc) {
       const h = hist.pop(); game.load(h.f);
       (forb[fenKey(h.f)] = forb[fenKey(h.f)] || []).push(h.m);
@@ -470,6 +476,7 @@ function checkEnd() {
   setTimeout(() => h.classList.remove('on'), 3500);
   setTimeout(() => fire('bien_jugado', false), 300);
 }
+function verif(on, send = true) { $('verif').classList.toggle('on', on); if (send) emit({k: 'verif', on}); }
 function afterChange(send = true) {
   over = !!overMsg || game.game_over();
   if (game.game_over()) stopClock();
@@ -710,7 +717,7 @@ function applyState(d) {
   knocker = d.knocker === 'b' ? 'b' : d.knocker === 'w' ? 'w' : null; moved = !!d.moved;
   correctFen = typeof d.correctFen === 'string' ? d.correctFen : null; acomodo = d.acomodo || null;
   if (d.clk) { Object.assign(clk, {on: !!d.clk.on, base: +d.clk.base || 0, inc: +d.clk.inc || 0, w: +d.clk.w || 0, b: +d.clk.b || 0, run: d.clk.run === 'w' || d.clk.run === 'b' ? d.clk.run : null}); clk.since = Date.now(); }
-  touched = null; drag = null; rebuildPieces(); updateStatus(); renderMoves();
+  touched = null; drag = null; verif(false, false); rebuildPieces(); updateStatus(); renderMoves();
 }
 function applyCfg(c) {
   for (const k of ['fis', 'toca', 'mate']) if (k in c) cfg[k] = !!c[k];
@@ -724,6 +731,7 @@ function onMsg(d) {
   else if (d.k === 'clip') fire(String(d.id), false);
   else if (d.k === 'cfg' && d.cfg) applyCfg(d.cfg);
   else if (d.k === 'hello') sendState();
+  else if (d.k === 'verif') verif(!!d.on, false);
 }
 function netText(t) { $('net').textContent = t; }
 function linkFor(code, color) { return location.origin + location.pathname + '#p-' + code + '-' + other(color); }
@@ -762,7 +770,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796852589';
+const VERSION = '1796852783';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

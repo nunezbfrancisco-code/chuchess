@@ -273,7 +273,7 @@ function sfx(n, vol = 1, rate = 1, when = 0) {
   const b = SFX[n]; if (!(b instanceof AudioBuffer)) return false;
   try { if (actx.state === 'suspended') actx.resume(); const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(actx.destination); s.start(actx.currentTime + when); return true; } catch (e) { return false; }
 }
-['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, loadSfx, {once: true, capture: true}));
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { loadSfx(); try { actx?.resume(); } catch (e) {} }, {once: true, capture: true}));
 const knock = () => sfx('tick', .6, 1 + Math.random() * .2) || wood(.35, 1.35);
 const moveSound = cap => sfx(cap ? 'capture' : 'move', 1, .96 + Math.random() * .08) || (wood(1, 1), cap && wood(.8, .85, .07));
 const fallSound = () => { if (!sfx('move', .9, .85)) { wood(.9, .9); wood(.6, 1.1, .09); wood(.4, 1.25, .16); return; } sfx('tick', .7, 1.1, .08); sfx('tick', .5, 1.25, .15); sfx('tick', .3, 1.35, .21); };
@@ -330,7 +330,7 @@ function mico() {
   const vines = xs.map(x => { const p = document.createElementNS(ns, 'path'); p.setAttribute('stroke', '#3c8d2f'); p.setAttribute('stroke-width', '5'); p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); svg.append(p); return {x, p}; });
   const m = document.createElement('div'); m.textContent = '🐒'; Object.assign(m.style, {position: 'absolute', left: '0px', top: '0px', fontSize: Math.max(48, r.height * .14) + 'px', lineHeight: 1});
   fx.append(svg, m);
-  const A = .8, T = 1300, t0 = performance.now(), sz = Math.max(48, r.height * .14);
+  const mb = CLIPBUF['media/yo_miquito.mp3'], A = .8, T = mb instanceof AudioBuffer ? mb.duration * 1000 : 2400, t0 = performance.now(), sz = Math.max(48, r.height * .14);
   const pos = u => {  // u de 0 a 1 recorre las dos lianas
     const seg = Math.min(1, Math.floor(u * 2)), k = u * 2 - seg, th = -A + 2 * A * k;
     return [seg, th, xs[seg] + Math.sin(th) * L, top + Math.cos(th) * L];
@@ -802,11 +802,12 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796853236';
+const VERSION = '1796853375';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }
 }).catch(() => {});
+loadSfx();  // precarga los audios desde que abre la página (el contexto arranca suspendido y se reanuda con el primer toque)
 // Precarga los clips para que arranquen de una
 setTimeout(() => { const srcs = new Set(); Object.values(AMIGOS).forEach(a => a.video && srcs.add(a.video)); CLIPS.forEach(c => { c.lados && srcs.add(c.lados); c.izquierda && srcs.add(c.izquierda); c.burbujas && srcs.add(c.burbujas); c.audio && srcs.add(c.audio); }); srcs.forEach(u => fetch(u).catch(() => {})); }, 1500);
 syncCfgUI(); sfStatus(); sfInit(); resize(); resetClock(); rebuildPieces(); updateStatus(); requestAnimationFrame(loop);

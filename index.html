@@ -123,7 +123,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
     </div>
     <div>
       <h2>Reglas de recocha</h2>
-      <div class="rule"><input type="checkbox" id="r-fis"><label for="r-fis">Pacho Marrullas</label><small>Las piezas se arrastran. Si chocas otra, tambalea, y si se cae, sale Pacho. El que las tumbó las acomoda con su reloj corriendo; el rival puede reclamar si quedaron mal. La pieza que capturas no cuenta.</small></div>
+      <div class="rule"><input type="checkbox" id="r-fis"><label for="r-fis">Pacho Marrullas</label><small>Las piezas solo se mueven arrastrándolas. Si chocas otra, tambalea, y si se cae, sale Pacho. El que las tumbó las acomoda con su reloj corriendo; el rival puede reclamar si quedaron mal. La pieza que capturas no cuenta.</small></div>
       <div class="rule" id="sensrow"><span></span><label for="r-sens">Sensibilidad <span id="sensv"></span></label><small><input type="range" id="r-sens" min="1" max="10" step="1"></small></div>
       <div class="rule"><input type="checkbox" id="r-toca"><label for="r-toca">Si la toca, la juega</label><small>Pieza tocada, pieza que se mueve (si tiene jugadas legales).</small></div>
       <div class="rule"><input type="checkbox" id="r-mate"><label for="r-mate">Mate encontrado no vale</label><small>Si el mate llega a 3 jugadas o menos de un error claro del rival (según Stockfish), se devuelve y toca jugar otra cosa. <span id="sfst"></span></small></div>
@@ -610,7 +610,7 @@ cv.addEventListener('pointerdown', e => {
   }
   const sq = xySq(x, y); if (!sq) return;
   const p = pieces.find(p => p.sq === sq && !p.fallen);
-  if (sel && sel !== sq && !(p && p.color === game.turn())) { const from = sel; sel = null; const m = doMove(from, sq); if (m) finalizeMove(); return; }
+  if (!cfg.fis && sel && sel !== sq && !(p && p.color === game.turn())) { const from = sel; sel = null; const m = doMove(from, sq); if (m) finalizeMove(); return; }
   if (!p || p.color !== game.turn() || !canAct(p.color)) return;
   if (cfg.toca && touched && touched !== sq && legalFrom(touched).length) { say('Ya tocó otra pieza: la tiene que jugar.'); fire('lajuega'); p.vx += 3; return; }
   if (cfg.toca && legalFrom(sq).length) touched = sq;
@@ -631,7 +631,7 @@ function endDrag(e) {
   const [x, y] = pos(e), to = xySq(x, y);
   if (d.acomodar) { if (!placeFallen(d.p.fi, to)) rebuildPieces(); return; }
   let m = null;
-  if (!d.moved) { sel = sel === d.p.sq ? null : d.p.sq; [d.p.x, d.p.y] = sqXY(d.p.sq); }
+  if (!d.moved) { sel = cfg.fis ? null : (sel === d.p.sq ? null : d.p.sq); [d.p.x, d.p.y] = sqXY(d.p.sq); }  // con Pacho Marrullas solo se mueve arrastrando
   else {
     sel = null;
     m = to && to !== d.p.sq ? doMove(d.p.sq, to) : null;
@@ -742,7 +742,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796852041';
+const VERSION = '1796852174';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

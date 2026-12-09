@@ -184,6 +184,7 @@ const CLIPS = [
   {id: 'me_suena_a_llanto_de_elmo', corto: 'Llanto de Elmo', txt: 'Me suena a llanto de Elmo', audio: 'media/me_suena_a_llanto_de_elmo.mp3', boton: true},
   {id: 'ay_ay_ay_ay', corto: 'Ay ay ay', txt: 'Ay ay ay ay', audio: 'media/ay_ay_ay_ay.mp3', boton: true, lados: 'media/elmo.webp'},
   {id: 'inocente_es', corto: 'Inocente es', txt: 'Inocente es', audio: 'media/inocente_es.mp3', boton: true},
+  {id: 'yo_miquito', corto: 'Yo miquito', txt: 'Yo miquito', audio: 'media/yo_miquito.mp3', boton: true, mico: true},
   {id: 'uu_yo_se_la_meto_ahi', corto: 'Se la meto', txt: 'Uu, yo ahí se la meto', audio: 'media/uu_yo_se_la_meto_ahi.mp3', boton: true},
   // Fin de partida (automático cuando alguien gana)
   {id: 'bien_jugado', txt: '¡Bien jugado, amigo!', audio: 'media/bien_jugado.mp3', soloAudio: true},
@@ -314,6 +315,32 @@ function burbujas(src) {
     an.onfinish = () => im.remove();
   }
 }
+// Un mico que cruza rápido por el medio del tablero colgándose de lianas
+function mico() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = $('fx'), r = boardRect(), vw = document.documentElement.clientWidth;
+  const top = r.top - 10, L = r.height * .5, xs = [vw * .2, vw * .5, vw * .8];
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', vw); svg.setAttribute('height', L + 40);
+  Object.assign(svg.style, {position: 'absolute', left: '0px', top: top + 'px', overflow: 'visible', pointerEvents: 'none'});
+  const vines = xs.map(x => { const p = document.createElementNS(ns, 'path'); p.setAttribute('stroke', '#3c8d2f'); p.setAttribute('stroke-width', '5'); p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); svg.append(p); return {x, p}; });
+  const m = document.createElement('div'); m.textContent = '🐒'; Object.assign(m.style, {position: 'absolute', left: '0px', top: '0px', fontSize: Math.max(48, r.height * .14) + 'px', lineHeight: 1});
+  fx.append(svg, m);
+  const A = .75, T = 1700, t0 = performance.now(), sz = Math.max(48, r.height * .14);
+  const pos = u => {  // u de 0 a 1 recorre las tres lianas
+    const seg = Math.min(2, Math.floor(u * 3)), k = u * 3 - seg, th = -A + 2 * A * k;
+    return [seg, th, xs[seg] + Math.sin(th) * L, top + Math.cos(th) * L];
+  };
+  const draw = now => {
+    const u = Math.min(1, (now - t0) / T), [seg, th, x, y] = pos(u);
+    vines.forEach((v, i) => { const a = i === seg ? th : (i < seg ? A * .3 * Math.cos((now - t0) / 120) : 0), ex = v.x + Math.sin(a) * L, ey = Math.cos(a) * L;
+      v.p.setAttribute('d', `M${v.x} 0 Q${(v.x + ex) / 2 + 8} ${ey / 2} ${ex} ${ey}`); });
+    m.style.transform = `translate(${x - sz / 2}px,${y - sz * .2}px) rotate(${th * 40}deg)`;
+    if (u < 1) requestAnimationFrame(draw);
+    else { m.animate([{opacity: 1}, {opacity: 0, transform: m.style.transform + ' translateX(60px)'}], {duration: 250, fill: 'forwards'}); svg.animate([{opacity: 1}, {opacity: 0}], {duration: 400, fill: 'forwards'}).onfinish = () => { svg.remove(); m.remove(); }; }
+  };
+  requestAnimationFrame(draw);
+}
 // Un clip a cada lado del tablero (en celular, montado sobre las esquinas)
 function ladosClip(src, soloIzq) {
   const fx = $('fx'), r = boardRect(), vw = innerWidth, room = (soloIzq ? r.left : Math.min(r.left, vw - r.right)) - 24;
@@ -359,6 +386,7 @@ function fire(id, send = true) {
   else if (!c.soloAudio) showFriend(c);
   playClip(c);
   if (c.burbujas) burbujas(c.burbujas);
+  if (c.mico) mico();
   if (c.lados) ladosClip(c.lados);
   if (c.izquierda) ladosClip(c.izquierda, true);
   if (send) emit({k: 'clip', id});
@@ -770,13 +798,13 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796852783';
+const VERSION = '1796852913';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }
 }).catch(() => {});
 // Precarga los clips para que arranquen de una
-setTimeout(() => { const srcs = new Set(); Object.values(AMIGOS).forEach(a => a.video && srcs.add(a.video)); CLIPS.forEach(c => { c.lados && srcs.add(c.lados); c.izquierda && srcs.add(c.izquierda); c.burbujas && srcs.add(c.burbujas); }); srcs.forEach(u => fetch(u).catch(() => {})); }, 1500);
+setTimeout(() => { const srcs = new Set(); Object.values(AMIGOS).forEach(a => a.video && srcs.add(a.video)); CLIPS.forEach(c => { c.lados && srcs.add(c.lados); c.izquierda && srcs.add(c.izquierda); c.burbujas && srcs.add(c.burbujas); c.audio && srcs.add(c.audio); }); srcs.forEach(u => fetch(u).catch(() => {})); }, 1500);
 syncCfgUI(); sfStatus(); sfInit(); resize(); resetClock(); rebuildPieces(); updateStatus(); requestAnimationFrame(loop);
 { const m = location.hash.match(/^#p-([a-z0-9]{4,12})-([wb])$/); if (m) setTimeout(() => connect(m[1], m[2], false), 0); }
 window.__chuchess = {get game() { return game; }, doMove, finalizeMove, claimMal, placeFallen, get phase() { return phase; }, get fallen() { return fallen; }, get clk() { return clk; }, get pieces() { return pieces; }, get SF() { return SF; }, enterAcomodar, left};

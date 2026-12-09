@@ -245,9 +245,20 @@ function wood(vol = 1, pitch = 1, when = 0) {
     o.connect(go).connect(actx.destination); o.start(t); o.stop(t + .12);
   } catch (e) {}
 }
-const knock = () => wood(.35, 1.35);
-const moveSound = cap => { wood(1, 1); if (cap) wood(.8, .85, .07); };
-const fallSound = () => { wood(.9, .9); wood(.6, 1.1, .09); wood(.4, 1.25, .16); wood(.25, 1.3, .21); };
+// Muestras de pieza puesta sobre el tablero (media/move.mp3, capture.mp3, tick.mp3); si no cargan, se usa wood()
+const SFX = {};
+function loadSfx() {
+  try { actx = actx || new AudioContext(); } catch (e) { return; }
+  for (const n of ['move', 'capture', 'tick']) if (!SFX[n]) { SFX[n] = 'loading'; fetch('media/' + n + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))).then(b => { SFX[n] = b; }).catch(() => { SFX[n] = null; }); }
+}
+function sfx(n, vol = 1, rate = 1, when = 0) {
+  const b = SFX[n]; if (!(b instanceof AudioBuffer)) return false;
+  try { if (actx.state === 'suspended') actx.resume(); const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(actx.destination); s.start(actx.currentTime + when); return true; } catch (e) { return false; }
+}
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, loadSfx, {once: true, capture: true}));
+const knock = () => sfx('tick', .6, 1 + Math.random() * .2) || wood(.35, 1.35);
+const moveSound = cap => sfx(cap ? 'capture' : 'move', 1, .96 + Math.random() * .08) || (wood(1, 1), cap && wood(.8, .85, .07));
+const fallSound = () => { if (!sfx('move', .9, .85)) { wood(.9, .9); wood(.6, 1.1, .09); wood(.4, 1.25, .16); return; } sfx('tick', .7, 1.1, .08); sfx('tick', .5, 1.25, .15); sfx('tick', .3, 1.35, .21); };
 function playClip(c) {
   if (c.audio) { try { curAudio?.pause(); } catch (e) {} const a = curAudio = new Audio(c.audio); a.play().catch(() => beep()); return; }
   try {
@@ -466,7 +477,7 @@ function enterAcomodar(list, didMove) {
 function placeFallen(i, sq) {
   const f = fallen[i];
   if (!sq || pieces.some(p => p.sq === sq && !p.fallen)) return false;
-  f.placed = sq; wood(.8, 1.05);
+  f.placed = sq; sfx('move', .9) || wood(.8, 1.05);
   if (fallen.every(f => f.placed)) {
     const fen = buildPlacedFen();
     if (!fen) { f.placed = null; say('Así no puede quedar (rey en jaque, peón en la orilla o reyes pegados). Ponla en otro lado.'); return false; }
@@ -726,7 +737,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799629';
+const VERSION = '1796799710';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

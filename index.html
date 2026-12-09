@@ -270,7 +270,7 @@ const knock = () => sfx('tick', .6, 1 + Math.random() * .2) || wood(.35, 1.35);
 const moveSound = cap => sfx(cap ? 'capture' : 'move', 1, .96 + Math.random() * .08) || (wood(1, 1), cap && wood(.8, .85, .07));
 const fallSound = () => { if (!sfx('move', .9, .85)) { wood(.9, .9); wood(.6, 1.1, .09); wood(.4, 1.25, .16); return; } sfx('tick', .7, 1.1, .08); sfx('tick', .5, 1.25, .15); sfx('tick', .3, 1.35, .21); };
 function playClip(c) {
-  if (c.audio) { try { curAudio?.pause(); } catch (e) {} const a = curAudio = new Audio(c.audio); a.play().catch(() => beep()); return; }
+  if (c.audio) { try { curAudio?.pause(); } catch (e) {} const a = curAudio = new Audio(c.audio + '?v=' + VERSION); a.play().catch(() => beep()); return; }
   try {
     const u = new SpeechSynthesisUtterance(c.txt); u.lang = 'es-CO'; u.rate = 1.05; u.pitch = .9;
     const v = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang)); if (v) u.voice = v;
@@ -762,7 +762,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796852337';
+const VERSION = '1796852589';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

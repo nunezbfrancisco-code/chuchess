@@ -25,7 +25,7 @@ h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0;font-weight:800;colo
 header p{margin:0;color:var(--mute)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;padding:8px max(3vw,14px) 28px;max-width:1240px;margin:0 auto;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.col{width:min(100%,72vh);margin:0 auto}
+.col{width:min(100%,calc(100vh - 335px),780px);min-width:min(100%,320px);margin:0 auto}
 .boardwrap{position:relative;width:100%;aspect-ratio:1;box-shadow:0 18px 40px rgba(0,0,0,.45)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .clk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
@@ -50,8 +50,9 @@ button{cursor:pointer;font-weight:600}
 button:hover{background:rgba(255,255,255,.16)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
 button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
-.clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.clips button{text-align:left;line-height:1.2;padding:10px 12px;background:#ffd23f1f;border-color:#ffd23f55}
+.clips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+@media(max-width:700px){.clips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.clips button{line-height:1.15;padding:5px 8px;font-size:14px;min-height:42px;background:#ffd23f1f;border-color:#ffd23f55}
 .clips button.ping{background:var(--chalk);color:#1b1b1b}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 auto}
@@ -87,6 +88,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
       <div id="pop" aria-live="polite"><div class="card"><div id="face"></div><div class="bub" id="bub"></div></div></div>
     </div>
     <div class="clk" id="clkB"><b></b><span></span></div>
+    <div class="clips" id="clips" aria-label="Botonera de sonidos"></div>
     <div class="status">
       <span id="msg">Cargando…</span>
       <button id="claim" hidden>¡Las acomodó mal!</button>
@@ -122,11 +124,6 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
       <div class="rule" id="sensrow"><span></span><label for="r-sens">Sensibilidad <span id="sensv"></span></label><small><input type="range" id="r-sens" min="1" max="10" step="1"></small></div>
       <div class="rule"><input type="checkbox" id="r-toca"><label for="r-toca">Si la toca, la juega</label><small>Pieza tocada, pieza que se mueve (si tiene jugadas legales).</small></div>
       <div class="rule"><input type="checkbox" id="r-mate"><label for="r-mate">Mate encontrado no vale</label><small>Si el mate llega a 3 jugadas o menos de un error claro del rival (según Stockfish), se devuelve y toca jugar otra cosa. <span id="sfst"></span></small></div>
-    </div>
-    <div>
-      <h2>Botonera</h2>
-      <div class="clips" id="clips"></div>
-      <p class="note" style="margin-top:8px">En línea, le suena también al otro.</p>
     </div>
     <div>
       <h2>Jugar en línea</h2>
@@ -165,7 +162,7 @@ const CLIPS = [
   {id: 'si_gran_doble', txt: '¡Sí, gran doble!', audio: 'media/si_gran_doble.mp3', boton: true},
   {id: 'siiii', txt: '¡Siiii!', audio: 'media/siiii.mp3', boton: true},
   {id: 'vaya_que_le_den_por_ese_culo', txt: 'Vaya que le den por ese culo', audio: 'media/vaya_que_le_den_por_ese_culo.mp3', boton: true, burbujas: 'media/sticker_culo.png'},
-  {id: 'es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes', txt: 'Si yo fuera un poquito más valiente…', audio: 'media/es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes.mp3', boton: true},
+  {id: 'es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes', txt: 'Si yo fuera más valiente…', audio: 'media/es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes.mp3', boton: true},
   {id: 'risa_malvadita', txt: 'Risa malvadita', audio: 'media/risa_malvadita.mp3', boton: true},
   {id: 'ahh_ya_me_la_va_a_cagar', txt: 'Ahh, ya me la va a cagar', audio: 'media/ahh_ya_me_la_va_a_cagar.mp3', boton: true, izquierda: 'media/cagar.mp4'},
   {id: 'pues_ya_deberias_estar_asustado_pedazo_e_maricon', txt: 'Ya deberías estar asustado', audio: 'media/pues_ya_deberias_estar_asustado_pedazo_e_maricon.mp3', boton: true},
@@ -725,7 +722,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799285';
+const VERSION = '1796799360';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

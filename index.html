@@ -246,16 +246,21 @@ function burbujas(src) {
   for (let i = 0; i < 14; i++) {
     const [a, b] = zonas[i % 2], size = 56 + Math.random() * 130;
     const x = a + Math.random() * Math.max(10, b - a - size * .6) - size * .2;
-    const y0 = r.bottom - size * (.6 + Math.random() * .4), y1 = r.top - size * (.2 + Math.random() * .4);
+    const y0 = r.bottom - size / 2, y1 = r.top - size / 2;   // centro del sticker: del borde inferior al superior
     const im = new Image(); im.src = src; im.alt = ''; im.style.width = size + 'px';
     fx.append(im);
-    const dur = 2600 + Math.random() * 2000, delay = Math.random() * 1300, sway = (Math.random() - .5) * 80, rot = (Math.random() - .5) * 30;
+    const dur = 3000 + Math.random() * 1800, delay = Math.random() * 1400, sway = (Math.random() - .5) * 70, rot = (Math.random() - .5) * 24;
+    const at = f => `translate(${x + Math.sin(f * 6.28) * sway}px,${y0 + (y1 - y0) * f}px)`;
     const an = im.animate([
-      {transform: `translate(${x}px,${y0}px) scale(.6) rotate(${rot}deg)`, opacity: 0},
-      {transform: `translate(${x + sway * .5}px,${y0 - (y0 - y1) * .15}px) scale(1) rotate(${-rot / 2}deg)`, opacity: 1, offset: .12},
-      {transform: `translate(${x - sway * .5}px,${y0 - (y0 - y1) * .6}px) scale(1.05) rotate(${rot / 2}deg)`, opacity: .9, offset: .6},
-      {transform: `translate(${x + sway}px,${y1}px) scale(1.35) rotate(${-rot}deg)`, opacity: 0, filter: 'blur(6px)'}
-    ], {duration: dur, delay, easing: 'ease-in', fill: 'both'});
+      {transform: `${at(0)} scale(.4) rotate(${rot}deg)`, opacity: 0},
+      {transform: `${at(.07)} scale(1) rotate(${rot}deg)`, opacity: 1, offset: .06},
+      {transform: `${at(.35)} scale(1) rotate(${-rot / 2}deg)`, opacity: 1, offset: .3},
+      {transform: `${at(.65)} scale(1) rotate(${rot / 2}deg)`, opacity: 1, offset: .55},
+      {transform: `${at(.94)} scale(1) rotate(${-rot / 2}deg)`, opacity: 1, offset: .8},
+      {transform: `${at(1)} scale(1.05) rotate(0deg)`, opacity: 1, filter: 'blur(0px)', offset: .88},
+      {transform: `${at(1.05)} scale(1.35) rotate(0deg)`, opacity: 0, filter: 'blur(8px)', offset: .95},
+      {transform: `${at(1.05)} scale(1.35) rotate(0deg)`, opacity: 0, filter: 'blur(8px)'}
+    ], {duration: dur, delay, easing: 'linear', fill: 'both'});
     an.onfinish = () => im.remove();
   }
 }
@@ -681,7 +686,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796798470';
+const VERSION = '1796798643';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

@@ -71,7 +71,8 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 #sideclip.on{display:block;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
 #sideclip video{display:block;width:100%;border:6px solid #fff;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.5)}
 #pop .ghost{width:82%;height:92%;object-fit:cover;opacity:.5;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%)}
-#pop .bub{position:relative}
+#pop .bub{position:relative;transition:opacity .25s,transform .25s}
+#pop .bub.out{opacity:0;transform:scale(.8)}
 #pop .card{position:absolute;inset:0;justify-content:flex-end;padding-bottom:9%}
 #pop .bub{background:rgba(255,255,255,.92);color:#151515;font-weight:800;font-size:clamp(20px,3.4vw,32px);line-height:1.1;padding:12px 20px;border-radius:18px;max-width:90%;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 @keyframes boing{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
@@ -299,7 +300,7 @@ function ladosClip(src, soloIzq) {
     an.onfinish = () => v.remove();
   });
 }
-let popT = 0;
+let popT = 0, bubT = 0;
 function showFriend(c) {
   const a = AMIGOS[c.amigo], face = $('face'); face.textContent = '';
   let dur = 2600;
@@ -317,6 +318,8 @@ function showFriend(c) {
   } else if (a && a.img) { const im = new Image(); im.src = a.img; im.alt = a.nombre; im.className = 'ghost'; face.append(im); }
   $('bub').textContent = c.txt;
   const pop = $('pop'); pop.classList.remove('on'); pop.classList.toggle('mid', !(a && a.video && !a.lado)); void pop.offsetWidth; pop.classList.add('on');
+  const bub = $('bub'); bub.classList.remove('out'); clearTimeout(bubT);
+  if (a && a.video && !a.lado) bubT = setTimeout(() => bub.classList.add('out'), 1100);   // el letrero de Pacho se quita rápido
   clearTimeout(popT); popT = setTimeout(() => { pop.classList.remove('on'); face.textContent = ''; side.classList.remove('on'); side.textContent = ''; }, dur);
 }
 function fire(id, send = true) {
@@ -723,7 +726,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799516';
+const VERSION = '1796799629';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

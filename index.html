@@ -60,8 +60,11 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 #pop{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
 #pop .card{display:none;flex-direction:column;align-items:center;gap:10px;transform-origin:50% 90%}
 #pop.on .card{display:flex;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
-#pop img,#pop .ph{width:clamp(120px,30vmin,220px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:6px solid var(--chalk);box-shadow:0 12px 30px rgba(0,0,0,.5);background:#2b6f57}
-#pop .bub{background:#fff;color:#151515;font-weight:800;font-size:clamp(20px,3.4vw,32px);line-height:1.1;padding:12px 20px;border-radius:18px;max-width:90%;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+#face{position:absolute;inset:0;display:grid;place-items:center}
+#pop .ghost{width:82%;height:92%;object-fit:cover;opacity:.5;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%)}
+#pop .bub{position:relative}
+#pop .card{position:absolute;inset:0;justify-content:flex-end;padding-bottom:9%}
+#pop .bub{background:rgba(255,255,255,.92);color:#151515;font-weight:800;font-size:clamp(20px,3.4vw,32px);line-height:1.1;padding:12px 20px;border-radius:18px;max-width:90%;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 @keyframes boing{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#pop.on .card{animation:none}}
 </style>
@@ -140,14 +143,14 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 {
 // ====== CONFIGURACIÓN: fotos y audios ======
 const AMIGOS = {
-  pacho: {nombre: 'Pacho', img: '', color: '#e4572e'},
+  pacho: {nombre: 'Pacho', video: 'media/pacho.mp4'},
 };
 const CLIPS = [
-  // Reglas: todavía sin audio propio (se leen con voz sintética). Estas sí muestran al amigo en pantalla.
-  {id: 'marrullas', txt: '¡Pacho Marrullas!', amigo: 'pacho', audio: ''},
-  {id: 'lajuega', txt: 'Si la piensa, la juega', amigo: 'pacho', audio: ''},
-  {id: 'mateno', txt: 'Mate encontrado no vale', amigo: 'pacho', audio: ''},
-  {id: 'marica', txt: 'Parece bien marica', amigo: 'pacho', audio: ''},
+  // Reglas: muestran el texto en pantalla; las que tienen amigo, también su cara (transparente).
+  {id: 'marrullas', txt: '¡Pacho Marrullas!', amigo: 'pacho', audio: 'media/regla_marrullas.mp3'},
+  {id: 'lajuega', txt: 'Si la toca, la juega', audio: 'media/regla_lajuega.mp3'},
+  {id: 'mateno', txt: 'Mate encontrado no vale', audio: 'media/regla_mateno.mp3'},
+  {id: 'marica', txt: 'Parece bien marica, ¿no?', audio: 'media/regla_marica.mp3'},
   // Botonera: solo suenan
   {id: 'si_gran_doble', txt: '¡Sí, gran doble!', audio: 'media/si_gran_doble.mp3', boton: true},
   {id: 'siiii', txt: '¡Siiii!', audio: 'media/siiii.mp3', boton: true},
@@ -228,13 +231,15 @@ function playClip(c) {
 }
 let popT = 0;
 function showFriend(c) {
-  const a = AMIGOS[c.amigo] || {nombre: '?', color: '#888'};
-  const face = $('face'); face.textContent = '';
-  if (a.img) { const im = new Image(); im.src = a.img; im.alt = a.nombre; face.append(im); }
-  else face.innerHTML = `<svg class="ph" viewBox="0 0 100 100" role="img" aria-label="${a.nombre}"><circle cx="50" cy="50" r="50" fill="${a.color}"/><circle cx="50" cy="40" r="18" fill="#ffe0bd"/><path d="M20 92c4-20 18-28 30-28s26 8 30 28" fill="#ffe0bd"/><circle cx="43" cy="38" r="2.5" fill="#222"/><circle cx="57" cy="38" r="2.5" fill="#222"/><path d="M42 47q8 6 16 0" stroke="#222" stroke-width="2.5" fill="none"/><text x="50" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Rubik,sans-serif">${a.nombre}</text></svg>`;
+  const a = AMIGOS[c.amigo], face = $('face'); face.textContent = '';
+  let dur = 2600;
+  if (a && a.video) {
+    const v = document.createElement('video'); v.src = a.video; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.className = 'ghost';
+    face.append(v); v.play().catch(() => {}); dur = 3800;
+  } else if (a && a.img) { const im = new Image(); im.src = a.img; im.alt = a.nombre; im.className = 'ghost'; face.append(im); }
   $('bub').textContent = c.txt;
   const pop = $('pop'); pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
-  clearTimeout(popT); popT = setTimeout(() => pop.classList.remove('on'), 2600);
+  clearTimeout(popT); popT = setTimeout(() => { pop.classList.remove('on'); face.textContent = ''; }, dur);
 }
 function fire(id, send = true) {
   const c = CLIPS.find(c => c.id === id); if (!c) return;

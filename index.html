@@ -51,7 +51,8 @@ button:hover{background:rgba(255,255,255,.16)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
 button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 .clips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
-@media(max-width:700px){.clips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.clips .s{display:none}
+@media(max-width:700px){.clips{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.clips button{font-size:12px;padding:4px 2px;min-height:46px;overflow:hidden}.clips .l{display:none}.clips .s{display:inline}header p{display:none}header{padding-top:8px}h1{font-size:28px}.clk{padding:3px 0}.clk span{font-size:20px;padding:4px 10px}}
 .clips button{line-height:1.15;padding:5px 8px;font-size:14px;min-height:42px;background:#ffd23f1f;border-color:#ffd23f55}
 .clips button.ping{background:var(--chalk);color:#1b1b1b}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -159,16 +160,16 @@ const CLIPS = [
   {id: 'mateno', txt: 'Mate encontrado no vale', audio: 'media/regla_mateno.mp3'},
   {id: 'marica', txt: 'Parece bien marica, ¿no?', audio: 'media/regla_marica.mp3'},
   // Botonera: solo suenan
-  {id: 'si_gran_doble', txt: '¡Sí, gran doble!', audio: 'media/si_gran_doble.mp3', boton: true},
-  {id: 'siiii', txt: '¡Siiii!', audio: 'media/siiii.mp3', boton: true},
-  {id: 'vaya_que_le_den_por_ese_culo', txt: 'Vaya que le den por ese culo', audio: 'media/vaya_que_le_den_por_ese_culo.mp3', boton: true, burbujas: 'media/sticker_culo.png'},
-  {id: 'es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes', txt: 'Si yo fuera más valiente…', audio: 'media/es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes.mp3', boton: true},
-  {id: 'risa_malvadita', txt: 'Risa malvadita', audio: 'media/risa_malvadita.mp3', boton: true},
-  {id: 'ahh_ya_me_la_va_a_cagar', txt: 'Ahh, ya me la va a cagar', audio: 'media/ahh_ya_me_la_va_a_cagar.mp3', boton: true, izquierda: 'media/cagar.mp4'},
-  {id: 'pues_ya_deberias_estar_asustado_pedazo_e_maricon', txt: 'Ya deberías estar asustado', audio: 'media/pues_ya_deberias_estar_asustado_pedazo_e_maricon.mp3', boton: true},
-  {id: 'me_suena_a_llanto_de_elmo', txt: 'Me suena a llanto de Elmo', audio: 'media/me_suena_a_llanto_de_elmo.mp3', boton: true},
-  {id: 'ay_ay_ay_ay', txt: 'Ay ay ay ay', audio: 'media/ay_ay_ay_ay.mp3', boton: true, lados: 'media/elmo.mp4'},
-  {id: 'inocente_es', txt: 'Inocente es', audio: 'media/inocente_es.mp3', boton: true},
+  {id: 'si_gran_doble', corto: 'Gran doble', txt: '¡Sí, gran doble!', audio: 'media/si_gran_doble.mp3', boton: true},
+  {id: 'siiii', corto: '¡Siiii!', txt: '¡Siiii!', audio: 'media/siiii.mp3', boton: true},
+  {id: 'vaya_que_le_den_por_ese_culo', corto: 'Que le den', txt: 'Vaya que le den por ese culo', audio: 'media/vaya_que_le_den_por_ese_culo.mp3', boton: true, burbujas: 'media/sticker_culo.png'},
+  {id: 'es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes', corto: 'Valiente', txt: 'Si yo fuera más valiente…', audio: 'media/es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes.mp3', boton: true},
+  {id: 'risa_malvadita', corto: 'Risa', txt: 'Risa malvadita', audio: 'media/risa_malvadita.mp3', boton: true},
+  {id: 'ahh_ya_me_la_va_a_cagar', corto: 'La va a cagar', txt: 'Ahh, ya me la va a cagar', audio: 'media/ahh_ya_me_la_va_a_cagar.mp3', boton: true, izquierda: 'media/cagar.mp4'},
+  {id: 'pues_ya_deberias_estar_asustado_pedazo_e_maricon', corto: 'Asustado', txt: 'Ya deberías estar asustado', audio: 'media/pues_ya_deberias_estar_asustado_pedazo_e_maricon.mp3', boton: true},
+  {id: 'me_suena_a_llanto_de_elmo', corto: 'Llanto de Elmo', txt: 'Me suena a llanto de Elmo', audio: 'media/me_suena_a_llanto_de_elmo.mp3', boton: true},
+  {id: 'ay_ay_ay_ay', corto: 'Ay ay ay', txt: 'Ay ay ay ay', audio: 'media/ay_ay_ay_ay.mp3', boton: true, lados: 'media/elmo.mp4'},
+  {id: 'inocente_es', corto: 'Inocente es', txt: 'Inocente es', audio: 'media/inocente_es.mp3', boton: true},
 ];
 // ===========================================
 
@@ -328,7 +329,7 @@ function fire(id, send = true) {
   if (c.izquierda) ladosClip(c.izquierda, true);
   if (send) emit({k: 'clip', id});
 }
-$('clips').innerHTML = CLIPS.filter(c => c.boton).map(c => `<button data-id="${c.id}">${c.txt}</button>`).join('');
+$('clips').innerHTML = CLIPS.filter(c => c.boton).map(c => `<button data-id="${c.id}" title="${c.txt}"><span class="l">${c.txt}</span><span class="s">${c.corto || c.txt}</span></button>`).join('');
 $('clips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) fire(b.dataset.id); });
 
 // ---------- reloj ----------
@@ -722,7 +723,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799360';
+const VERSION = '1796799440';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

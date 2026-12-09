@@ -61,6 +61,10 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 #pop .card{display:none;flex-direction:column;align-items:center;gap:10px;transform-origin:50% 90%}
 #pop.on .card{display:flex;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
 #face{position:absolute;inset:0;display:grid;place-items:center}
+#pop.mid .card{justify-content:center;padding-bottom:0}
+#sideclip{position:absolute;z-index:6;pointer-events:none;transform:rotate(-8deg);transform-origin:50% 50%;display:none}
+#sideclip.on{display:block;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
+#sideclip video{display:block;width:100%;border:6px solid #fff;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.5)}
 #pop .ghost{width:82%;height:92%;object-fit:cover;opacity:.5;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 55%,transparent 100%)}
 #pop .bub{position:relative}
 #pop .card{position:absolute;inset:0;justify-content:flex-end;padding-bottom:9%}
@@ -76,6 +80,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
     <div class="clk" id="clkT"><b></b><span></span></div>
     <div class="boardwrap">
       <canvas id="cv" aria-label="Tablero de ajedrez"></canvas>
+      <div id="sideclip" aria-hidden="true"></div>
       <div id="pop" aria-live="polite"><div class="card"><div id="face"></div><div class="bub" id="bub"></div></div></div>
     </div>
     <div class="clk" id="clkB"><b></b><span></span></div>
@@ -144,7 +149,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 // ====== CONFIGURACIÓN: fotos y audios ======
 const AMIGOS = {
   pacho: {nombre: 'Pacho', video: 'media/pacho.mp4'},
-  lajuega: {nombre: 'Si la toca', video: 'media/lajuega.mp4'},
+  lajuega: {nombre: 'Si la toca', video: 'media/lajuega.mp4', lado: true}, // lado: sale a la izquierda, fuera del tablero
 };
 const CLIPS = [
   // Reglas: muestran el texto en pantalla; las que tienen amigo, también su cara (transparente).
@@ -234,13 +239,21 @@ let popT = 0;
 function showFriend(c) {
   const a = AMIGOS[c.amigo], face = $('face'); face.textContent = '';
   let dur = 2600;
-  if (a && a.video) {
+  const side = $('sideclip'); side.classList.remove('on'); side.textContent = '';
+  if (a && a.video && a.lado) {
+    const v = document.createElement('video'); v.src = a.video; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true;
+    side.append(v); v.play().catch(() => {}); dur = 3800;
+    const r = cv.getBoundingClientRect(), room = r.left - 20;
+    if (room > 170) { const w = Math.min(room - 16, 300); Object.assign(side.style, {width: w + 'px', left: (-w - 22) + 'px', top: '14%'}); }
+    else Object.assign(side.style, {width: '36%', left: '-3%', top: '6%'});
+    void side.offsetWidth; side.classList.add('on');
+  } else if (a && a.video) {
     const v = document.createElement('video'); v.src = a.video; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.className = 'ghost';
     face.append(v); v.play().catch(() => {}); dur = 3800;
   } else if (a && a.img) { const im = new Image(); im.src = a.img; im.alt = a.nombre; im.className = 'ghost'; face.append(im); }
   $('bub').textContent = c.txt;
-  const pop = $('pop'); pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
-  clearTimeout(popT); popT = setTimeout(() => { pop.classList.remove('on'); face.textContent = ''; }, dur);
+  const pop = $('pop'); pop.classList.remove('on'); pop.classList.toggle('mid', !(a && a.video && !a.lado)); void pop.offsetWidth; pop.classList.add('on');
+  clearTimeout(popT); popT = setTimeout(() => { pop.classList.remove('on'); face.textContent = ''; side.classList.remove('on'); side.textContent = ''; }, dur);
 }
 function fire(id, send = true) {
   const c = CLIPS.find(c => c.id === id); if (!c) return;

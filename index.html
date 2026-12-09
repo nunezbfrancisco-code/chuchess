@@ -113,12 +113,22 @@ const AMIGOS = {
   pacho: {nombre: 'Pacho', img: '', color: '#e4572e'},
 };
 const CLIPS = [
-  {id: 'marrullas', txt: '¡Pacho Marrullas!', amigo: 'pacho', audio: '', boton: true},
-  {id: 'lajuega', txt: 'Si la piensa, la juega', amigo: 'pacho', audio: '', boton: true},
-  {id: 'mateno', txt: 'Mate encontrado no vale', amigo: 'pacho', audio: '', boton: true},
-  {id: 'marica', txt: 'Parece bien marica', amigo: 'pacho', audio: '', boton: true},
-  {id: 'audio5', txt: 'Audio 5 (pendiente)', amigo: 'pacho', audio: '', boton: true},
-  {id: 'audio6', txt: 'Audio 6 (pendiente)', amigo: 'pacho', audio: '', boton: true},
+  // Reglas: todavía sin audio propio (se leen con voz sintética).
+  {id: 'marrullas', txt: '¡Pacho Marrullas!', amigo: 'pacho', audio: ''},
+  {id: 'lajuega', txt: 'Si la piensa, la juega', amigo: 'pacho', audio: ''},
+  {id: 'mateno', txt: 'Mate encontrado no vale', amigo: 'pacho', audio: ''},
+  {id: 'marica', txt: 'Parece bien marica', amigo: 'pacho', audio: ''},
+  // Botonera
+  {id: 'si_gran_doble', txt: '¡Sí, gran doble!', amigo: 'pacho', audio: 'media/si_gran_doble.mp3', boton: true},
+  {id: 'siiii', txt: '¡Siiii!', amigo: 'pacho', audio: 'media/siiii.mp3', boton: true},
+  {id: 'vaya_que_le_den_por_ese_culo', txt: 'Vaya que le den por ese culo', amigo: 'pacho', audio: 'media/vaya_que_le_den_por_ese_culo.mp3', boton: true},
+  {id: 'es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes', txt: 'Si yo fuera un poquito más valiente…', amigo: 'pacho', audio: 'media/es_que_si_yo_fuera_un_poquito_mas_valiente_como_ustedes.mp3', boton: true},
+  {id: 'risa_malvadita', txt: 'Risa malvadita', amigo: 'pacho', audio: 'media/risa_malvadita.mp3', boton: true},
+  {id: 'ahh_ya_me_la_va_a_cagar', txt: 'Ahh, ya me la va a cagar', amigo: 'pacho', audio: 'media/ahh_ya_me_la_va_a_cagar.mp3', boton: true},
+  {id: 'pues_ya_deberias_estar_asustado_pedazo_e_maricon', txt: 'Ya deberías estar asustado', amigo: 'pacho', audio: 'media/pues_ya_deberias_estar_asustado_pedazo_e_maricon.mp3', boton: true},
+  {id: 'me_suena_a_llanto_de_elmo', txt: 'Me suena a llanto de Elmo', amigo: 'pacho', audio: 'media/me_suena_a_llanto_de_elmo.mp3', boton: true},
+  {id: 'ay_ay_ay_ay', txt: 'Ay ay ay ay', amigo: 'pacho', audio: 'media/ay_ay_ay_ay.mp3', boton: true},
+  {id: 'inocente_es', txt: 'Inocente es', amigo: 'pacho', audio: 'media/inocente_es.mp3', boton: true},
 ];
 // ================================================================
 
@@ -147,8 +157,9 @@ function rebuildPieces() { const b = boardWithSquares(); pieces = []; for (const
 let actx = null;
 function beep(f = 220, d = .25) { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 2, actx.currentTime); o.frequency.exponentialRampToValueAtTime(f, actx.currentTime + d); g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {} }
 function knock() { beep(140, .08); }
+let curAudio = null;
 function playClip(c) {
-  if (c.audio) { const a = new Audio(c.audio); a.play().catch(() => beep()); return; }
+  if (c.audio) { try { curAudio?.pause(); } catch (e) {} const a = curAudio = new Audio(c.audio); a.play().catch(() => beep()); return; }
   try {
     const u = new SpeechSynthesisUtterance(c.txt.replace(/\(.*\)/, ''));
     u.lang = 'es-CO'; u.rate = 1.05; u.pitch = .9;

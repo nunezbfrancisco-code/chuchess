@@ -723,11 +723,13 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799440';
+const VERSION = '1796799516';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }
 }).catch(() => {});
+// Precarga los clips para que arranquen de una
+setTimeout(() => { const srcs = new Set(); Object.values(AMIGOS).forEach(a => a.video && srcs.add(a.video)); CLIPS.forEach(c => { c.lados && srcs.add(c.lados); c.izquierda && srcs.add(c.izquierda); c.burbujas && srcs.add(c.burbujas); }); srcs.forEach(u => fetch(u).catch(() => {})); }, 1500);
 syncCfgUI(); sfStatus(); sfInit(); resize(); resetClock(); rebuildPieces(); updateStatus(); requestAnimationFrame(loop);
 { const m = location.hash.match(/^#p-([a-z0-9]{4,12})-([wb])$/); if (m) setTimeout(() => connect(m[1], m[2], false), 0); }
 window.__chuchess = {get game() { return game; }, doMove, finalizeMove, claimMal, placeFallen, get phase() { return phase; }, get fallen() { return fallen; }, get clk() { return clk; }, get pieces() { return pieces; }, get SF() { return SF; }, enterAcomodar, left};

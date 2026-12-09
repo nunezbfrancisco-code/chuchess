@@ -246,7 +246,7 @@ function burbujas(src) {
   for (let i = 0; i < 14; i++) {
     const [a, b] = zonas[i % 2], size = 56 + Math.random() * 130;
     const x = a + Math.random() * Math.max(10, b - a - size * .6) - size * .2;
-    const y0 = vh * (.75 + Math.random() * .35), y1 = Math.max(-size, r.top - size * (1 + Math.random()));
+    const y0 = r.bottom - size * (.6 + Math.random() * .4), y1 = r.top - size * (.2 + Math.random() * .4);
     const im = new Image(); im.src = src; im.alt = ''; im.style.width = size + 'px';
     fx.append(im);
     const dur = 2600 + Math.random() * 2000, delay = Math.random() * 1300, sway = (Math.random() - .5) * 80, rot = (Math.random() - .5) * 30;
@@ -681,7 +681,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796798294';
+const VERSION = '1796798470';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

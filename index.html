@@ -51,9 +51,9 @@ button{cursor:pointer;font-weight:600}
 button:hover{background:rgba(255,255,255,.16)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
 button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
-.clips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+.clips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:4px}
 .clips .s{display:none}
-@media(max-width:700px){.clips{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.clips button{font-size:12px;padding:4px 2px;min-height:46px;overflow:hidden}.clips .l{display:none}.clips .s{display:inline}header p{display:none}header{padding-top:8px}h1{font-size:28px}.clk{padding:3px 0}.clk span{font-size:20px;padding:4px 10px}}
+@media(max-width:700px){.clips{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.clips button{font-size:13px;padding:4px 3px;min-height:40px;overflow:hidden}.clips .l{display:none}.clips .s{display:inline}header p{display:none}header{padding-top:8px}h1{font-size:28px}.clk{padding:3px 0}.clk span{font-size:20px;padding:4px 10px}}
 .clips button{line-height:1.15;padding:5px 8px;font-size:14px;min-height:42px;background:#ffd23f1f;border-color:#ffd23f55}
 .clips button.ping{background:var(--chalk);color:#1b1b1b}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -67,6 +67,11 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 #pop .card{display:none;flex-direction:column;align-items:center;gap:10px;transform-origin:50% 90%}
 #pop.on .card{display:flex;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
 #face{position:absolute;inset:0;display:grid;place-items:center}
+#hand{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;background:radial-gradient(circle,rgba(0,0,0,.35),transparent 70%)}
+#hand.on{display:flex}
+#hand .sh{font-size:clamp(90px,22vmin,170px);line-height:1;animation:shake .5s ease-in-out 0s 5 alternate,boing .5s cubic-bezier(.2,1.6,.4,1)}
+#hand .bub{background:rgba(255,255,255,.94);color:#151515;font-weight:800;font-size:clamp(20px,3.4vw,30px);padding:10px 18px;border-radius:16px}
+@keyframes shake{from{transform:translateY(-8px) rotate(-6deg)}to{transform:translateY(8px) rotate(6deg)}}
 #pop.mid .card{justify-content:center;padding-bottom:0}
 #sideclip{position:absolute;z-index:6;pointer-events:none;transform:rotate(-8deg);transform-origin:50% 50%;display:none}
 #sideclip.on{display:block;animation:boing .55s cubic-bezier(.2,1.6,.4,1)}
@@ -88,6 +93,7 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
     <div class="boardwrap">
       <canvas id="cv" aria-label="Tablero de ajedrez"></canvas>
       <div id="sideclip" aria-hidden="true"></div>
+      <div id="hand" aria-live="polite"><div class="sh">🤝</div><div class="bub">¡Bien jugado, amigo!</div></div>
       <div id="pop" aria-live="polite"><div class="card"><div id="face"></div><div class="bub" id="bub"></div></div></div>
     </div>
     <div class="clk" id="clkB"><b></b><span></span></div>
@@ -172,6 +178,9 @@ const CLIPS = [
   {id: 'me_suena_a_llanto_de_elmo', corto: 'Llanto de Elmo', txt: 'Me suena a llanto de Elmo', audio: 'media/me_suena_a_llanto_de_elmo.mp3', boton: true},
   {id: 'ay_ay_ay_ay', corto: 'Ay ay ay', txt: 'Ay ay ay ay', audio: 'media/ay_ay_ay_ay.mp3', boton: true, lados: 'media/elmo.webp'},
   {id: 'inocente_es', corto: 'Inocente es', txt: 'Inocente es', audio: 'media/inocente_es.mp3', boton: true},
+  {id: 'uu_yo_se_la_meto_ahi', corto: 'Se la meto', txt: 'Uu, yo ahí se la meto', audio: 'media/uu_yo_se_la_meto_ahi.mp3', boton: true},
+  // Fin de partida (automático cuando alguien gana)
+  {id: 'bien_jugado', txt: '¡Bien jugado, amigo!', audio: 'media/bien_jugado.mp3', soloAudio: true},
 ];
 // ===========================================
 
@@ -341,7 +350,7 @@ function showFriend(c) {
 function fire(id, send = true) {
   const c = CLIPS.find(c => c.id === id); if (!c) return;
   if (c.boton) { const b = document.querySelector(`#clips [data-id="${id}"]`); if (b) { b.classList.add('ping'); setTimeout(() => b.classList.remove('ping'), 600); } }
-  else showFriend(c);
+  else if (!c.soloAudio) showFriend(c);
   playClip(c);
   if (c.burbujas) burbujas(c.burbujas);
   if (c.lados) ladosClip(c.lados);
@@ -451,12 +460,23 @@ async function finalizeMove() {
   afterChange();
   if (amenazaEsquivable()) { const n = hist.length; setTimeout(() => { if (hist.length === n) fire('marica'); }, 400); }
 }
+// Fin de partida: cuando alguien gana, apretón de manos y "bien jugado, amigo"
+let endShown = false;
+function checkEnd() {
+  const gano = game.in_checkmate() || /Ganan/.test(overMsg);
+  if (!gano) { if (!over) endShown = false; return; }
+  if (endShown) return; endShown = true;
+  const h = $('hand'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on');
+  setTimeout(() => h.classList.remove('on'), 3500);
+  setTimeout(() => fire('bien_jugado', false), 300);
+}
 function afterChange(send = true) {
   over = !!overMsg || game.game_over();
   if (game.game_over()) stopClock();
   rebuildPieces(); updateStatus(); renderMoves(); if (send) sendState();
 }
 function updateStatus() {
+  checkEnd();
   $('claim').hidden = !(acomodo && phase === 'play' && !over && (!net || myColor === acomodo.opp));
   if (overMsg) return say(overMsg);
   if (phase === 'acomodar') {
@@ -742,7 +762,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796852174';
+const VERSION = '1796852337';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

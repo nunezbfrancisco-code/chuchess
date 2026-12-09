@@ -144,11 +144,12 @@ button.primary{background:var(--chalk);color:#1b1b1b;border-color:transparent}
 // ====== CONFIGURACIÓN: fotos y audios ======
 const AMIGOS = {
   pacho: {nombre: 'Pacho', video: 'media/pacho.mp4'},
+  lajuega: {nombre: 'Si la toca', video: 'media/lajuega.mp4'},
 };
 const CLIPS = [
   // Reglas: muestran el texto en pantalla; las que tienen amigo, también su cara (transparente).
   {id: 'marrullas', txt: '¡Pacho Marrullas!', amigo: 'pacho', audio: 'media/regla_marrullas.mp3'},
-  {id: 'lajuega', txt: 'Si la toca, la juega', audio: 'media/regla_lajuega.mp3'},
+  {id: 'lajuega', txt: 'Si la toca, la juega', amigo: 'lajuega', audio: 'media/regla_lajuega.mp3'},
   {id: 'mateno', txt: 'Mate encontrado no vale', audio: 'media/regla_mateno.mp3'},
   {id: 'marica', txt: 'Parece bien marica, ¿no?', audio: 'media/regla_marica.mp3'},
   // Botonera: solo suenan
@@ -466,7 +467,6 @@ function render() {
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { ctx.fillStyle = (r + c) % 2 ? '#b58863' : '#f0d9b5'; ctx.fillRect(c * S, r * S, S, S); }
   const last = hist[hist.length - 1];
   if (last && phase === 'play') for (const sq of [last.m.slice(0, 2), last.m.slice(2, 4)]) { const [x, y] = sqXY(sq); ctx.fillStyle = 'rgba(155,199,0,.41)'; ctx.fillRect((x - .5) * S, (y - .5) * S, S, S); }
-  if (touched && cfg.toca) { const [x, y] = sqXY(touched); ctx.strokeStyle = '#ff5a36'; ctx.lineWidth = S * .06; ctx.strokeRect((x - .5) * S + 3, (y - .5) * S + 3, S - 6, S - 6); }
   const src = drag?.p.sq || sel;
   if (src) for (const m of legalFrom(src)) { const [x, y] = sqXY(m.to); ctx.fillStyle = 'rgba(20,85,30,.5)'; ctx.beginPath(); ctx.arc(x * S, y * S, S * (m.captured ? .44 : .16), 0, 7); if (m.captured) { ctx.lineWidth = S * .07; ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); } else ctx.fill(); }
   ctx.font = `600 ${S * .15}px Rubik,sans-serif`;
@@ -488,6 +488,7 @@ function drawPiece(p) {
   let ang = p.tx * 1.1, sy = 1 - Math.min(.5, Math.abs(p.ty) * .7);
   if (p.fallen) { const f = p.fall, side = Math.abs(p.fdx) > .3; ang = (p.fdx >= 0 ? 1 : -1) * (side ? f * 1.45 : f * .25); sy = 1 - f * (side ? .15 : .5); }
   ctx.rotate(ang); ctx.scale(1, sy);
+  if (cfg.toca && touched && p.sq === touched && phase === 'play') { ctx.shadowColor = 'rgba(255,214,40,.95)'; ctx.shadowBlur = S * .22; ctx.drawImage(img, -S / 2, -S * .86, S, S); }
   ctx.drawImage(img, -S / 2, -S * .86, S, S);
   ctx.restore();
 }

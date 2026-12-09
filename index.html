@@ -672,7 +672,7 @@ cv.addEventListener('pointerdown', e => {
   if (!cfg.fis && sel && sel !== sq && !(p && p.color === game.turn())) { const from = sel; sel = null; const m = doMove(from, sq); if (m) finalizeMove(); return; }
   if (!p || p.color !== game.turn() || !canAct(p.color)) return;
   if (cfg.toca && touched && touched !== sq && legalFrom(touched).length) { say('Ya tocó otra pieza: la tiene que jugar.'); fire('lajuega'); p.vx += 3; return; }
-  if (cfg.toca && legalFrom(sq).length) touched = sq;
+  if (cfg.toca && legalFrom(sq).length && touched !== sq) { touched = sq; emit({k: 'touch', sq}); }  // el rival también ve cuál tocó
   fellNow = false;
   drag = {p, sx: x, sy: y, px: x, py: y, t: performance.now(), speed: 0, moved: false};
   cv.setPointerCapture(e.pointerId);
@@ -764,6 +764,7 @@ function onMsg(d) {
   else if (d.k === 'cfg' && d.cfg) applyCfg(d.cfg);
   else if (d.k === 'hello') sendState();
   else if (d.k === 'verif') verif(!!d.on, false);
+  else if (d.k === 'touch' && /^[a-h][1-8]$/.test(d.sq || '') && phase === 'play') touched = d.sq;
 }
 function netText(t) { $('net').textContent = t; }
 function linkFor(code, color) { return location.origin + location.pathname + '#p-' + code + '-' + other(color); }
@@ -802,7 +803,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796853472';
+const VERSION = '1796854309';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

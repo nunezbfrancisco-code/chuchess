@@ -249,7 +249,7 @@ function wood(vol = 1, pitch = 1, when = 0) {
 const SFX = {};
 function loadSfx() {
   try { actx = actx || new AudioContext(); } catch (e) { return; }
-  for (const n of ['move', 'capture', 'tick']) if (!SFX[n]) { SFX[n] = 'loading'; fetch('media/' + n + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))).then(b => { SFX[n] = b; }).catch(() => { SFX[n] = null; }); }
+  for (const n of ['move', 'capture', 'tick']) if (!SFX[n]) { SFX[n] = 'loading'; fetch('media/' + n + '.mp3?v=' + VERSION).then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))).then(b => { SFX[n] = b; }).catch(() => { SFX[n] = null; }); }
 }
 function sfx(n, vol = 1, rate = 1, when = 0) {
   const b = SFX[n]; if (!(b instanceof AudioBuffer)) return false;
@@ -737,7 +737,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799828';
+const VERSION = '1796799883';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

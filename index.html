@@ -319,16 +319,16 @@ function burbujas(src) {
 function mico() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fx = $('fx'), r = boardRect(), vw = document.documentElement.clientWidth;
-  const top = r.top - 10, L = r.height * .5, xs = [vw * .2, vw * .5, vw * .8];
+  const top = r.top - 10, L = r.height * .5, xs = [vw * .32, vw * .68];
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('width', vw); svg.setAttribute('height', L + 40);
   Object.assign(svg.style, {position: 'absolute', left: '0px', top: top + 'px', overflow: 'visible', pointerEvents: 'none'});
   const vines = xs.map(x => { const p = document.createElementNS(ns, 'path'); p.setAttribute('stroke', '#3c8d2f'); p.setAttribute('stroke-width', '5'); p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); svg.append(p); return {x, p}; });
   const m = document.createElement('div'); m.textContent = '🐒'; Object.assign(m.style, {position: 'absolute', left: '0px', top: '0px', fontSize: Math.max(48, r.height * .14) + 'px', lineHeight: 1});
   fx.append(svg, m);
-  const A = .75, T = 1700, t0 = performance.now(), sz = Math.max(48, r.height * .14);
-  const pos = u => {  // u de 0 a 1 recorre las tres lianas
-    const seg = Math.min(2, Math.floor(u * 3)), k = u * 3 - seg, th = -A + 2 * A * k;
+  const A = .8, T = 1300, t0 = performance.now(), sz = Math.max(48, r.height * .14);
+  const pos = u => {  // u de 0 a 1 recorre las dos lianas
+    const seg = Math.min(1, Math.floor(u * 2)), k = u * 2 - seg, th = -A + 2 * A * k;
     return [seg, th, xs[seg] + Math.sin(th) * L, top + Math.cos(th) * L];
   };
   const draw = now => {
@@ -798,7 +798,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796852913';
+const VERSION = '1796853009';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

@@ -16,7 +16,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-#fx{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+#fx{position:absolute;left:0;top:0;width:100%;height:0;overflow:visible;pointer-events:none;z-index:30}
 #fx video{position:absolute;border:6px solid #fff;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.5);background:#000}
 #fx img{position:absolute;left:0;top:0;will-change:transform,opacity;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -257,10 +257,12 @@ function playClip(c) {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) { beep(); }
 }
+// Posición del tablero en la página (no en la pantalla), para que los efectos se queden pegados a él aunque se haga scroll
+function boardRect() { const b = cv.getBoundingClientRect(), x = scrollX, y = scrollY; return {left: b.left + x, right: b.right + x, top: b.top + y, bottom: b.bottom + y, width: b.width, height: b.height}; }
 // Stickers que suben como burbujas a los lados del tablero
 function burbujas(src) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const fx = $('fx'), r = cv.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const fx = $('fx'), r = boardRect(), vw = innerWidth;
   const zonas = [[0, r.left], [r.right, vw]].map(([a, b]) => b - a < 90 ? [Math.max(0, a - 60), Math.min(vw, b + 60)] : [a, b]);
   // Por lado: N stickers con la misma velocidad y salidas escalonadas, así en mitad del efecto cubren el tablero de abajo a arriba.
   const N = 7, D = 4200, gap = D / N, maxS = Math.min(190, r.height / N * 1.7);
@@ -288,12 +290,12 @@ function burbujas(src) {
 }
 // Un clip a cada lado del tablero (en celular, montado sobre las esquinas)
 function ladosClip(src, soloIzq) {
-  const fx = $('fx'), r = cv.getBoundingClientRect(), vw = innerWidth, room = (soloIzq ? r.left : Math.min(r.left, vw - r.right)) - 24;
-  const w = room > 150 ? Math.min(room - 10, 300) : r.width * .4;
-  const sides = room > 150 ? [[r.left - w - 22, -8], [r.right + 22, 8]] : [[r.left - w * .08, -8], [r.right - w * .92, 8]];
+  const fx = $('fx'), r = boardRect(), vw = innerWidth, room = (soloIzq ? r.left : Math.min(r.left, vw - r.right)) - 24;
+  const w = room > 110 ? Math.min(room - 10, 300) : r.width * .4;
+  const sides = room > 110 ? [[r.left - w - 22, -8], [r.right + 22, 8]] : [[r.left - w * .08, -8], [r.right - w * .92, 8]];
   (soloIzq ? sides.slice(0, 1) : sides).forEach(([x, rot], i) => {
     const v = document.createElement('video'); v.src = src; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.loop = true;
-    v.style.width = w + 'px'; v.style.left = x + 'px'; v.style.top = (room > 150 ? r.top + r.height / 2 - w / 2 : r.top + (i ? r.height - w * 1.05 : w * .05)) + 'px';
+    v.style.width = w + 'px'; v.style.left = x + 'px'; v.style.top = (room > 110 ? r.top + r.height / 2 - w / 2 : r.top + (i ? r.height - w * 1.05 : w * .05)) + 'px';
     fx.append(v); v.play().catch(() => {});
     const an = v.animate([{transform: `rotate(${rot}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${rot}deg) scale(1.06)`, opacity: 1, offset: .08}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .12}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .9}, {transform: `rotate(${rot}deg) scale(.6)`, opacity: 0}], {duration: soloIzq ? 5600 : 3800, easing: 'ease-out', fill: 'both'});
     an.onfinish = () => v.remove();
@@ -723,7 +725,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796799185';
+const VERSION = '1796799285';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

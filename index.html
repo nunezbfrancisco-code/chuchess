@@ -186,6 +186,9 @@ const CLIPS = [
   {id: 'inocente_es', corto: 'Inocente es', txt: 'Inocente es', audio: 'media/inocente_es.mp3', boton: true},
   {id: 'yo_miquito', corto: 'Yo miquito', txt: 'Yo miquito', audio: 'media/yo_miquito.mp3', boton: true, mico: true},
   {id: 'uu_yo_se_la_meto_ahi', corto: 'Se la meto', txt: 'Uu, yo ahí se la meto', audio: 'media/uu_yo_se_la_meto_ahi.mp3', boton: true},
+  {id: 'te_de_moras', corto: 'Té de moras', txt: 'Te demoras… ¿un té de moras?', audio: 'media/te_de_moras.mp3', boton: true, te: true},
+  {id: 'te_va_a_doler', corto: 'Te va a doler', txt: 'Te va a doler', audio: 'media/te_va_a_doler.mp3', boton: true, notas: true},
+  {id: 'si_mi_tio', corto: 'Mi tío', txt: 'Si mi tío no tuviera bigote, sería mi tía', audio: 'media/si_mi_tio.mp3', boton: true},
   // Fin de partida (automático cuando alguien gana)
   {id: 'bien_jugado', txt: '¡Bien jugado, amigo!', audio: 'media/bien_jugado.mp3', soloAudio: true},
 ];
@@ -345,6 +348,63 @@ function mico() {
   };
   requestAnimationFrame(draw);
 }
+// Duración del audio de un clip (para que la animación dure lo mismo)
+const clipDur = (src, def) => { const b = CLIPBUF[src]; return b instanceof AudioBuffer ? b.duration * 1000 : def; };
+// "Te de moras": mano de mesero que ofrece un té de mora y un relojito corriendo
+function teDeMoras() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = $('fx'), r = boardRect(), D = Math.max(2200, clipDur('media/te_de_moras.mp3', 2600));
+  const w = r.width * .62, box = document.createElement('div');
+  Object.assign(box.style, {position: 'absolute', left: (r.right - w) + 'px', top: (r.top + r.height * .34) + 'px', width: w + 'px', filter: 'drop-shadow(0 10px 14px rgba(0,0,0,.45))'});
+  box.innerHTML = `<svg viewBox="0 0 400 220" width="100%" style="overflow:visible">
+    <g class="vapor" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75">
+      <path d="M92 40 q-12 -16 0 -32 q12 -16 0 -32"/><path d="M122 36 q-12 -16 0 -32 q12 -16 0 -32"/><path d="M152 40 q-12 -16 0 -32 q12 -16 0 -32"/></g>
+    <path d="M168 78 q36 0 36 24 q0 24 -38 22" fill="none" stroke="#f4efe6" stroke-width="10"/>
+    <path d="M66 58 h112 l-10 66 q-4 18 -24 18 h-44 q-20 0 -24 -18 z" fill="#f4efe6" stroke="#cfc6b6" stroke-width="3"/>
+    <ellipse cx="122" cy="60" rx="54" ry="10" fill="#7a1840"/><ellipse cx="114" cy="58" rx="22" ry="3.5" fill="#b0306a" opacity=".8"/>
+    <text x="122" y="108" text-anchor="middle" font-size="22" font-weight="800" fill="#7a1840" font-family="system-ui,sans-serif">MORA</text>
+    <ellipse cx="122" cy="150" rx="104" ry="15" fill="#f4efe6" stroke="#cfc6b6" stroke-width="3"/>
+    <path d="M44 160 q-10 22 14 30 h120 q34 0 64 -14 l70 -6 v-34 l-80 -2 q-30 -14 -70 4 h-90 q-24 0 -28 22z" fill="#e7b48f" stroke="#c48e68" stroke-width="3"/>
+    <path d="M62 166 q20 6 46 2 M66 180 q22 5 52 0" fill="none" stroke="#c48e68" stroke-width="3" stroke-linecap="round"/>
+    <rect x="300" y="128" width="26" height="62" rx="4" fill="#fff" stroke="#ddd" stroke-width="3"/>
+    <rect x="322" y="118" width="120" height="82" rx="8" fill="#16161a"/>
+  </svg>`;
+  fx.append(box);
+  const fuera = `translateX(${w * .75}px)`;
+  box.animate([{transform: fuera + ' rotate(4deg)'}, {transform: 'none', offset: .18}, {transform: 'translateY(-6px)', offset: .5}, {transform: 'none', offset: .82}, {transform: fuera + ' rotate(4deg)'}], {duration: D, easing: 'ease-in-out', fill: 'forwards'}).onfinish = () => box.remove();
+  box.querySelector('.vapor').animate([{transform: 'translateY(0)', opacity: .1}, {transform: 'translateY(-12px)', opacity: .8}, {transform: 'translateY(-24px)', opacity: 0}], {duration: 900, iterations: Infinity});
+  // Relojito con la aguja corriendo, arriba a la izquierda del tablero
+  const s = Math.max(70, r.height * .22), clk = document.createElement('div');
+  Object.assign(clk.style, {position: 'absolute', left: (r.left + r.width * .1) + 'px', top: (r.top + r.height * .1) + 'px', width: s + 'px', filter: 'drop-shadow(0 8px 10px rgba(0,0,0,.45))'});
+  clk.innerHTML = `<svg viewBox="0 0 100 116" width="100%"><rect x="42" y="0" width="16" height="12" rx="3" fill="#c9a23a"/><rect x="72" y="14" width="12" height="9" rx="3" fill="#c9a23a" transform="rotate(40 78 18)"/>
+    <circle cx="50" cy="66" r="46" fill="#c9a23a"/><circle cx="50" cy="66" r="39" fill="#fffdf6"/>
+    ${Array.from({length: 12}, (_, i) => `<line x1="50" y1="31" x2="50" y2="${i % 3 ? 36 : 40}" stroke="#333" stroke-width="${i % 3 ? 2 : 4}" transform="rotate(${i * 30} 50 66)"/>`).join('')}
+    <g class="aguja"><line x1="50" y1="66" x2="50" y2="34" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/></g><circle cx="50" cy="66" r="5" fill="#333"/></svg>`;
+  fx.append(clk);
+  const ag = clk.querySelector('.aguja'); ag.style.transformOrigin = '50px 66px'; ag.style.transformBox = 'view-box';
+  ag.animate([{transform: 'rotate(0)'}, {transform: 'rotate(360deg)'}], {duration: 700, iterations: Infinity});
+  clk.animate([{transform: 'scale(.3)', opacity: 0}, {transform: 'scale(1)', opacity: 1, offset: .12}, {transform: 'scale(1) rotate(-6deg)', offset: .3}, {transform: 'scale(1) rotate(6deg)', offset: .5}, {transform: 'scale(1) rotate(-6deg)', offset: .7}, {transform: 'scale(1)', opacity: 1, offset: .88}, {transform: 'scale(.6)', opacity: 0}], {duration: D, fill: 'forwards'}).onfinish = () => clk.remove();
+}
+// "Te va a doler": notas musicales que suben desde el tablero y se desvanecen
+function notas() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = $('fx'), r = boardRect(), D = Math.max(2000, clipDur('media/te_va_a_doler.mp3', 2600));
+  const glifos = ['♪', '♫', '♬', '♩'], colores = ['#ffd23f', '#ff7eb6', '#7ee0ff', '#b8ff7e', '#ffffff'];
+  for (let i = 0; i < 16; i++) {
+    const n = document.createElement('div'), size = r.height * (.08 + Math.random() * .08);
+    n.textContent = glifos[i % 4];
+    Object.assign(n.style, {position: 'absolute', left: '0px', top: '0px', fontSize: size + 'px', lineHeight: 1, fontWeight: 700, color: colores[i % colores.length], textShadow: '0 3px 8px rgba(0,0,0,.55)'});
+    fx.append(n);
+    const x = r.left + r.width * (.08 + Math.random() * .84), y = r.top + r.height * (.55 + Math.random() * .4), sube = r.height * (.35 + Math.random() * .3), lado = (Math.random() - .5) * 80, rot = (Math.random() - .5) * 50;
+    const delay = Math.random() * D * .45, dur = D * .55;
+    n.animate([
+      {transform: `translate(${x}px,${y}px) scale(.4) rotate(${rot}deg)`, opacity: 0},
+      {transform: `translate(${x + lado * .3}px,${y - sube * .25}px) scale(1) rotate(${-rot / 2}deg)`, opacity: 1, offset: .2},
+      {transform: `translate(${x - lado * .3}px,${y - sube * .6}px) scale(1.05) rotate(${rot / 2}deg)`, opacity: .8, offset: .6},
+      {transform: `translate(${x + lado}px,${y - sube}px) scale(1.2) rotate(${-rot}deg)`, opacity: 0}
+    ], {duration: dur, delay, easing: 'ease-out', fill: 'both'}).onfinish = () => n.remove();
+  }
+}
 // Un clip a cada lado del tablero (en celular, montado sobre las esquinas)
 function ladosClip(src, soloIzq) {
   const fx = $('fx'), r = boardRect(), vw = innerWidth, room = (soloIzq ? r.left : Math.min(r.left, vw - r.right)) - 24;
@@ -391,6 +451,8 @@ function fire(id, send = true) {
   playClip(c);
   if (c.burbujas) burbujas(c.burbujas);
   if (c.mico) mico();
+  if (c.te) teDeMoras();
+  if (c.notas) notas();
   if (c.lados) ladosClip(c.lados);
   if (c.izquierda) ladosClip(c.izquierda, true);
   if (send) emit({k: 'clip', id});
@@ -803,7 +865,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796854309';
+const VERSION = '1796864943';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

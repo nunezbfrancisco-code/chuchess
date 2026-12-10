@@ -418,7 +418,7 @@ function ladosClip(src, soloIzq) {
     else { v = document.createElement('video'); v.src = src; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.loop = true; }
     v.style.width = w + 'px'; v.style.left = x + 'px'; v.style.top = (fuera ? r.top + r.height / 2 - w / 2 : r.top + (i ? r.height - w * 1.05 : w * .05)) + 'px';
     fx.append(v); if (v.play) v.play().catch(() => {});
-    const an = v.animate([{transform: `rotate(${rot}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${rot}deg) scale(1.06)`, opacity: 1, offset: .08}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .12}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .9}, {transform: `rotate(${rot}deg) scale(.6)`, opacity: 0}], {duration: soloIzq ? 5600 : 3800, easing: 'ease-out', fill: 'both'});
+    const an = v.animate([{transform: `rotate(${rot}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${rot}deg) scale(1.06)`, opacity: 1, offset: .08}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .12}, ...(soloIzq ? [{transform: `rotate(${rot}deg) scale(1)`, opacity: .2, offset: .9}, {transform: `rotate(${rot}deg) scale(.9)`, opacity: 0}] : [{transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .9}, {transform: `rotate(${rot}deg) scale(.6)`, opacity: 0}])], {duration: soloIzq ? 5600 : 3800, easing: soloIzq ? 'linear' : 'ease-out', fill: 'both'});
     an.onfinish = () => v.remove();
   });
 }
@@ -865,7 +865,7 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796864943';
+const VERSION = '1796865193';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }

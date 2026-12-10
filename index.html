@@ -413,36 +413,43 @@ function ladosClip(src, soloIzq) {
   const fuera = room > (recorte ? 60 : 110);
   const sides = fuera ? [[r.left - w - 22, -8], [r.right + 22, 8]] : [[r.left - w * .08, -8], [r.right - w * .92, 8]];
   (soloIzq ? sides.slice(0, 1) : sides).forEach(([x, rot], i) => {
-    let v;
-    if (recorte) { v = new Image(); v.src = src; v.alt = ''; v.className = 'cut'; }
-    else { v = document.createElement('video'); v.src = src; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.loop = true; }
-    v.style.width = w + 'px'; v.style.left = x + 'px'; v.style.top = (fuera ? r.top + r.height / 2 - w / 2 : r.top + (i ? r.height - w * 1.05 : w * .05)) + 'px';
-    fx.append(v); if (v.play) v.play().catch(() => {});
+    let v; const start = () => {
     const an = v.animate([{transform: `rotate(${rot}deg) scale(.3)`, opacity: 0}, {transform: `rotate(${rot}deg) scale(1.06)`, opacity: 1, offset: .08}, {transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .12}, ...(soloIzq ? [{transform: `rotate(${rot}deg) scale(1)`, opacity: .2, offset: .9}, {transform: `rotate(${rot}deg) scale(.9)`, opacity: 0}] : [{transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: .9}, {transform: `rotate(${rot}deg) scale(.6)`, opacity: 0}])], {duration: soloIzq ? 5600 : 3800, easing: soloIzq ? 'linear' : 'ease-out', fill: 'both'});
-    an.onfinish = () => v.remove();
+    an.onfinish = () => v.remove(); };
+    if (recorte) { v = new Image(); v.src = src; v.alt = ''; v.className = 'cut'; }
+    else { v = mkVideo(src, start); v.loop = true; v.style.opacity = 0; }
+    v.style.width = w + 'px'; v.style.left = x + 'px'; v.style.top = (fuera ? r.top + r.height / 2 - w / 2 : r.top + (i ? r.height - w * 1.05 : w * .05)) + 'px';
+    fx.append(v); if (recorte) start();
   });
+}
+// Videos precargados como blob: arrancan sin esperar la red. El video se muestra solo cuando ya tiene el primer cuadro.
+const VBLOB = {};
+const vsrc = u => VBLOB[u] || u;
+function mkVideo(src, ready) {
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.preload = 'auto';
+  let done = false; const go = () => { if (done) return; done = true; ready && ready(v); };
+  v.addEventListener('loadeddata', go, {once: true}); setTimeout(go, 900);   // por si el navegador no avisa
+  v.src = vsrc(src); v.play().catch(() => {}); return v;
 }
 let popT = 0, bubT = 0;
 function showFriend(c) {
   const a = AMIGOS[c.amigo], face = $('face'); face.textContent = '';
   let dur = 2600;
-  const side = $('sideclip'); side.classList.remove('on'); side.textContent = '';
+  const side = $('sideclip'); side.classList.remove('on'); side.textContent = ''; side.style.display = ''; side.style.visibility = '';
   if (a && a.video && a.lado) {
-    const v = document.createElement('video'); v.src = a.video; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true;
-    side.append(v); v.play().catch(() => {}); dur = 3800;
+    const v = mkVideo(a.video, () => { side.style.visibility = ''; void side.offsetWidth; side.classList.add('on'); });
+    side.style.visibility = 'hidden'; side.style.display = 'block'; side.append(v); dur = 3800;
     const r = cv.getBoundingClientRect(), room = r.left - 20;
     if (room > 170) { const w = Math.min(room - 16, 300); Object.assign(side.style, {width: w + 'px', left: (-w - 22) + 'px', top: '14%'}); }
     else Object.assign(side.style, {width: '36%', left: '-3%', top: '6%'});
-    void side.offsetWidth; side.classList.add('on');
   } else if (a && a.video) {
-    const v = document.createElement('video'); v.src = a.video; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.className = 'ghost';
-    face.append(v); v.play().catch(() => {}); dur = 3800;
+    const v = mkVideo(a.video); v.className = 'ghost'; face.append(v); dur = 3800;
   } else if (a && a.img) { const im = new Image(); im.src = a.img; im.alt = a.nombre; im.className = 'ghost'; face.append(im); }
   $('bub').textContent = c.txt;
   const pop = $('pop'); pop.classList.remove('on'); pop.classList.toggle('mid', !(a && a.video && !a.lado)); void pop.offsetWidth; pop.classList.add('on');
   const bub = $('bub'); bub.classList.remove('out'); clearTimeout(bubT);
   if (a && a.video && !a.lado) bubT = setTimeout(() => bub.classList.add('out'), 1100);   // el letrero de Pacho se quita rápido
-  clearTimeout(popT); popT = setTimeout(() => { pop.classList.remove('on'); face.textContent = ''; side.classList.remove('on'); side.textContent = ''; }, dur);
+  clearTimeout(popT); popT = setTimeout(() => { pop.classList.remove('on'); face.textContent = ''; side.classList.remove('on'); side.textContent = ''; side.style.display = ''; }, dur);
 }
 function fire(id, send = true) {
   const c = CLIPS.find(c => c.id === id); if (!c) return;
@@ -865,17 +872,17 @@ $('leave').onclick = () => {
 };
 
 // Si GitHub Pages sirve una copia vieja de la página, recarga una vez con la nueva.
-const VERSION = '1796865193';
+const VERSION = '1796865548';
 fetch('version.txt?t=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
   t = t.trim(); let k = null; try { k = sessionStorage.getItem('chuchess.reload'); } catch (e) {}
   if (t && t !== VERSION && k !== t) { try { sessionStorage.setItem('chuchess.reload', t); } catch (e) {} location.reload(); }
 }).catch(() => {});
 loadSfx();  // precarga los audios desde que abre la página (el contexto arranca suspendido y se reanuda con el primer toque)
 // Precarga los clips para que arranquen de una
-setTimeout(() => { const srcs = new Set(); Object.values(AMIGOS).forEach(a => a.video && srcs.add(a.video)); CLIPS.forEach(c => { c.lados && srcs.add(c.lados); c.izquierda && srcs.add(c.izquierda); c.burbujas && srcs.add(c.burbujas); c.audio && srcs.add(c.audio); }); srcs.forEach(u => fetch(u).catch(() => {})); }, 1500);
+setTimeout(() => { const srcs = new Set(); Object.values(AMIGOS).forEach(a => a.video && srcs.add(a.video)); CLIPS.forEach(c => { c.lados && srcs.add(c.lados); c.izquierda && srcs.add(c.izquierda); c.burbujas && srcs.add(c.burbujas); c.audio && srcs.add(c.audio); }); srcs.forEach(u => fetch(u).then(r => r.ok ? r.blob() : null).then(b => { if (b && /\.mp4$/.test(u)) VBLOB[u] = URL.createObjectURL(b); }).catch(() => {})); }, 300);
 syncCfgUI(); sfStatus(); sfInit(); resize(); resetClock(); rebuildPieces(); updateStatus(); requestAnimationFrame(loop);
 { const m = location.hash.match(/^#p-([a-z0-9]{4,12})-([wb])$/); if (m) setTimeout(() => connect(m[1], m[2], false), 0); }
-window.__chuchess = {get game() { return game; }, doMove, finalizeMove, claimMal, placeFallen, get phase() { return phase; }, get fallen() { return fallen; }, get clk() { return clk; }, get pieces() { return pieces; }, get SF() { return SF; }, enterAcomodar, left};
+window.__chuchess = {fire, get game() { return game; }, doMove, finalizeMove, claimMal, placeFallen, get phase() { return phase; }, get fallen() { return fallen; }, get clk() { return clk; }, get pieces() { return pieces; }, get SF() { return SF; }, enterAcomodar, left};
 }
 </script>
 </body>
